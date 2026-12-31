@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""
+rodovid-studio — Unified command-line interface.
+
+Commands:
+    rodovid init <slug> [--lang en|uk] [--title "..."]
+    rodovid validate <case_dir> [--hashes] [--json]
+    rodovid hash-scan <case_dir> <scan_path> [--provenance "..."]
+    rodovid evidence-catalog <case_dir> [--out ...] [--json]
+    rodovid build-site <case_dir> [--lang ...] [--out ...] [--no-pdfs]
+    rodovid audit-pdf <pdf_path...> [--min-fill 0.65] [--forbid ...] [--json]
+    rodovid gedcom export|import ...
+    rodovid dna-cluster|dna-segments|dna-report ...
+    rodovid check-privacy [--strict-main] [--ref ...] [--json]
+    rodovid install-hooks [--force]
+    rodovid self-test [--strict-main]
+"""
+import sys
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+for _stream in (sys.stdout, sys.stderr):
+    if hasattr(_stream, "reconfigure"):
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+
+
+def _print_help() -> None:
+    print(__doc__.strip())
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = list(sys.argv[1:] if argv is None else argv)
+    if not args or args[0] in ("-h", "--help", "help"):
+        _print_help()
+        return 0
+
+    cmd, rest = args[0], args[1:]
+
+    if cmd == "init":
+        from engine.init_case import main as fn
+    elif cmd == "validate":
+        from skills.registry.validator import main as fn
+    elif cmd == "hash-scan":
+        from skills.registry.hash_scan import main as fn
+    elif cmd == "evidence-catalog":
+        from skills.registry.evidence_catalog import main as fn
+    elif cmd == "build-site":
+        from skills.web_atlas.build_site import main as fn
+    elif cmd == "audit-pdf":
+        from skills.book_builder.audit_pdf import main as fn
+    elif cmd == "gedcom":
+        from skills.family_tree.gedcom import main as fn
+    elif cmd == "dna-cluster":
+        from skills.dna.cluster import main as fn
+    elif cmd == "dna-segments":
+        from skills.dna.segments import main as fn
+    elif cmd == "dna-report":
+        from skills.dna.report import main as fn
+    elif cmd == "check-privacy":
+        from engine.privacy import main as fn
+    elif cmd == "install-hooks":
+        from engine.hooks import main as fn
+    elif cmd == "self-test":
+        from engine.self_test import main as fn
+    else:
+        print(f"Unknown command: {cmd}\n", file=sys.stderr)
+        _print_help()
+        return 2
+
+    return int(fn(rest))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

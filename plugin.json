@@ -1,0 +1,12 @@
+{
+  "name": "rodovid-studio",
+  "author": {
+    "name": "Max Mironenko",
+    "url": "https://github.com/maXA1m"
+  },
+  "homepage": "https://github.com/maXA1m/rodovid-studio",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/maXA1m/rodovid-studio"
+  }
+}

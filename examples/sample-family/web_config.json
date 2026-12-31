@@ -1,0 +1,44 @@
+{
+  "lang": "en",
+  "title": "The Alder–Kowalski Family",
+  "subtitle": "100% fictional 4-generation reference chronicle & offline web atlas (1848–2026) showcasing rodovid-studio.",
+  "book_labels": {
+    "sample_chronicle": "Alder–Kowalski Chronicle"
+  },
+  "books_pdf": [
+    {
+      "label": "Alder–Kowalski Chronicle & Era (PDF)",
+      "file": "Alder_Kowalski_Chronicle_and_Era_rev1.pdf"
+    }
+  ],
+  "exclude_source_keywords": ["dna", "private"],
+  "tree": {},
+  "gallery": [
+    {
+      "id": "birth_1904",
+      "book": "sample_chronicle",
+      "title": "Civil Birth Register · Helena Kowalska",
+      "year": "1904",
+      "subtitle": "Synthetic Folio 42, Entry 15 demonstrating primary scan presentation and SHA-256 verification.",
+      "path": "scans/sample_birth_register_1904.png",
+      "hypothesis": false
+    },
+    {
+      "id": "rail_map",
+      "book": "sample_chronicle",
+      "title": "Regional Railway Corridor Map",
+      "year": "1904",
+      "subtitle": "Synthetic editorial cartography illustrating the fictional Nowa Dolina–Krakow corridor.",
+      "path": "history_assets/rail_corridor_banner.png",
+      "hypothesis": false
+    }
+  ],
+  "medals": [
+    {
+      "id": "civic_1928",
+      "name": "Municipal Civic Merit Distinction",
+      "recipients": "Marek Kowalski (1928, fictional sample)",
+      "path": "history_assets/civic_merit_emblem.png"
+    }
+  ]
+}

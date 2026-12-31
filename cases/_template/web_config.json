@@ -1,0 +1,15 @@
+{
+  "lang": "en",
+  "title": "Family Atlas Title",
+  "subtitle": "A short description of the family lines, regions, and period.",
+  "book_labels": {
+    "main_book": "Main Chronicle"
+  },
+  "books_pdf": [],
+  "exclude_source_keywords": [
+    "dna"
+  ],
+  "tree": {},
+  "gallery": [],
+  "medals": []
+}

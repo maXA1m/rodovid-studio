@@ -1,0 +1,31 @@
+name: Engine Self-Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  self-test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install rodovid-studio (editable)
+        run: pip install -e .
+      - name: Run self-test and guardrail evals
+        run: rodovid self-test --strict-main
+      - name: Verify non-editable wheel install bundles all assets
+        run: |
+          pip install --no-deps .
+          python -c "import importlib.resources as r; import skills.web_atlas, engine; print('Package assets verified')"

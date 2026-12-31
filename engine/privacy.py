@@ -1,0 +1,206 @@
+#!/usr/bin/env python3
+"""
+rodovid-studio — Automated privacy, branch-isolation, and template-parity checker.
+
+Verifies:
+1. No real family case files are tracked on `main` (only cases/_template/ and cases/_template_uk/).
+2. No heavy/generated/secret artifacts (scans/, originals/, exports/, web/, *.pdf, .env, .venv/) are tracked.
+3. .gitignore preserves all mandatory privacy and heavy-artifact rules.
+4. engine/, skills/, and cases/_template* contain no local home paths, API secrets, personal emails,
+   DNA kit IDs, raw DNA CSV headers, or optional --forbid terms.
+5. All skills/web_atlas/i18n/*.json files match en.json keys, and cases/_template/ matches cases/_template_uk/.
+"""
+import argparse
+import json
+import re
+import subprocess
+from pathlib import Path
+
+from engine.paths import REPO_ROOT
+
+REQUIRED_GITIGNORE_LINES = {
+    ".venv/",
+    ".env",
+    "*.pdf",
+    "cases/*/scans/",
+    "cases/*/originals/",
+    "cases/*/exports/",
+    "cases/*/web/",
+    "cases/*",
+    "!cases/_template/",
+    "!cases/_template_uk/",
+}
+
+FORBIDDEN_TRACKED_RE = re.compile(
+    r"^(?:exports|dist|build|release|working)/|^cases/[^/]+/(?:scans|originals|exports|web)/|(?:^|/)\.venv/|\.pdf$|(?:^|/)\.env$",
+    re.IGNORECASE,
+)
+
+HOME_PATH_RE = re.compile(r"(?:[A-Za-z]:\\Users\\|/Users/|/home/)[A-Za-z0-9._-]+")
+SECRET_RE = re.compile(r"\b(?:ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AIza[0-9A-Za-z\-_]{30,}|sk-[A-Za-z0-9]{20,})\b")
+EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@(?:gmail|yahoo|outlook|hotmail|icloud|protonmail|ukr)\.[A-Za-z]{2,}\b", re.IGNORECASE)
+DNA_KIT_RE = re.compile(r"\b(?:MH-[0-9A-F]{6,}|(?:BH|A|M|T|H|F|Z)\d{6,8})\b")
+DNA_RAW_HEADER_RE = re.compile(r"^#\s*rsid[\t,]chromosome[\t,]position", re.IGNORECASE | re.MULTILINE)
+TEXT_EXTS = {".py", ".md", ".json", ".jsonl", ".html", ".css", ".js", ".txt", ".yml", ".yaml", ".toml"}
+
+
+def _git(repo_root: Path, *args: str) -> subprocess.CompletedProcess:
+    return subprocess.run(["git", *args], cwd=str(repo_root), capture_output=True, text=True, check=False)
+
+
+def run_checks(
+    repo_root: Path = REPO_ROOT,
+    strict_main: bool = False,
+    forbid_terms: list | None = None,
+    extra_scan_paths: list | None = None,
+    git_ref: str | None = None,
+) -> dict:
+    issues = []
+
+    def add(code: str, location: str, message: str, fix_hint: str = ""):
+        issues.append({"code": code, "location": location, "message": message, "fix_hint": fix_hint})
+
+    br = _git(repo_root, "rev-parse", "--abbrev-ref", "HEAD")
+    branch = git_ref or (br.stdout.strip() if br.returncode == 0 else "unknown")
+    check_main_rules = strict_main or (branch == "main")
+
+    ls = _git(repo_root, "ls-tree", "-r", "--name-only", git_ref) if git_ref else _git(repo_root, "ls-files")
+    if ls.returncode == 0:
+        tracked = [ln.strip() for ln in ls.stdout.splitlines() if ln.strip()]
+        for rel in tracked:
+            if FORBIDDEN_TRACKED_RE.search(rel):
+                add(
+                    "tracked_artifact",
+                    rel,
+                    "Heavy, generated, or secret artifact is tracked in git.",
+                    fix_hint=f"Run `git rm --cached {rel}` and verify .gitignore.",
+                )
+            if check_main_rules and rel.startswith("cases/"):
+                if not (rel.startswith("cases/_template/") or rel.startswith("cases/_template_uk/")):
+                    add(
+                        "private_case_on_main",
+                        rel,
+                        "Non-template family case file tracked on public branch.",
+                        fix_hint="Remove personal case files from main; keep family data strictly on local personal/* branches.",
+                    )
+
+    gi = repo_root / ".gitignore"
+    if not gi.is_file():
+        add("missing_gitignore", ".gitignore", "Missing root .gitignore.", fix_hint="Restore root .gitignore.")
+    else:
+        gi_lines = {ln.strip() for ln in gi.read_text(encoding="utf-8").splitlines() if ln.strip() and not ln.strip().startswith("#")}
+        for req in sorted(REQUIRED_GITIGNORE_LINES):
+            if req not in gi_lines:
+                add(
+                    "gitignore_rule_missing",
+                    ".gitignore",
+                    f"Required privacy/artifact pattern missing: {req}",
+                    fix_hint=f"Add `{req}` back into .gitignore.",
+                )
+
+    forbid_res = [(t, re.compile(re.escape(t), re.IGNORECASE)) for t in (forbid_terms or []) if t.strip()]
+    scan_roots = [
+        repo_root / "engine",
+        repo_root / "skills",
+        repo_root / "cases" / "_template",
+        repo_root / "cases" / "_template_uk",
+    ]
+    for extra in (extra_scan_paths or []):
+        scan_roots.append(Path(extra))
+
+    self_file = Path(__file__).resolve()
+    for root in scan_roots:
+        if not root.exists():
+            continue
+        files = [root] if root.is_file() else sorted(p for p in root.rglob("*") if p.is_file())
+        for fp in files:
+            if fp.suffix.lower() not in TEXT_EXTS or fp.resolve() == self_file:
+                continue
+            try:
+                text = fp.read_text(encoding="utf-8-sig")
+            except UnicodeDecodeError:
+                continue
+            rel = fp.relative_to(repo_root).as_posix() if repo_root in fp.resolve().parents else str(fp)
+            if HOME_PATH_RE.search(text):
+                add("local_home_path", rel, "Hardcoded local user home path detected.", fix_hint="Replace with repo-relative or Path-based resolution.")
+            if SECRET_RE.search(text):
+                add("secret_token", rel, "Potential API key or token detected.", fix_hint="Remove the secret immediately and rotate it if exposed.")
+            if EMAIL_RE.search(text):
+                add("personal_email", rel, "Personal email address detected in shared engine/template.", fix_hint="Remove personal email addresses from public code.")
+            if DNA_KIT_RE.search(text):
+                add("dna_kit_id", rel, "Potential real DNA kit identifier detected.", fix_hint="Keep DNA kit IDs isolated inside private cases/<slug>/dna/.")
+            if DNA_RAW_HEADER_RE.search(text):
+                add("raw_dna_data", rel, "Raw DNA export header detected.", fix_hint="Never commit raw genetic data files.")
+            for term, rx in forbid_res:
+                if rx.search(text):
+                    add("forbidden_term", rel, f"Forbidden term matched: {term}", fix_hint=f"Remove '{term}' from {rel}.")
+
+    # Web atlas i18n key parity
+    i18n_dir = repo_root / "skills" / "web_atlas" / "i18n"
+    en_path = i18n_dir / "en.json"
+    if en_path.is_file():
+        en_keys = set(json.loads(en_path.read_text(encoding="utf-8")).keys())
+        for p in sorted(i18n_dir.glob("*.json")):
+            if p == en_path:
+                continue
+            other_keys = set(json.loads(p.read_text(encoding="utf-8")).keys())
+            missing = sorted(en_keys - other_keys)
+            extra = sorted(other_keys - en_keys)
+            if missing or extra:
+                add(
+                    "i18n_parity",
+                    p.relative_to(repo_root).as_posix(),
+                    f"Key mismatch vs en.json (missing={missing}, extra={extra}).",
+                    fix_hint="Sync keys with skills/web_atlas/i18n/en.json.",
+                )
+
+    # Template directory parity
+    t_en = repo_root / "cases" / "_template"
+    t_uk = repo_root / "cases" / "_template_uk"
+    if t_en.is_dir() and t_uk.is_dir():
+        skip_parts = ("exports", "web", "scans", "originals")
+        en_files = {p.relative_to(t_en).as_posix() for p in t_en.rglob("*") if p.is_file() and not any(part in skip_parts for part in p.relative_to(t_en).parts)}
+        uk_files = {p.relative_to(t_uk).as_posix() for p in t_uk.rglob("*") if p.is_file() and not any(part in skip_parts for part in p.relative_to(t_uk).parts)}
+        if en_files != uk_files:
+            add(
+                "template_parity",
+                "cases/_template*",
+                f"Template mismatch (only_en={sorted(en_files - uk_files)}, only_uk={sorted(uk_files - en_files)}).",
+                fix_hint="Ensure cases/_template/ and cases/_template_uk/ ship identical file layouts.",
+            )
+
+    return {
+        "branch": branch,
+        "strict_main": check_main_rules,
+        "errors": len(issues),
+        "issues": issues,
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--strict-main", action="store_true", help="Enforce public-main zero-case-file checks regardless of current branch")
+    p.add_argument("--ref", default=None, help="Git ref/SHA to inspect via ls-tree instead of the active index")
+    p.add_argument("--forbid", action="append", default=[], help="Case-insensitive forbidden term to reject (repeatable)")
+    p.add_argument("--scan-path", action="append", default=[], help="Additional file/dir path to scan")
+    p.add_argument("--json", action="store_true", help="Emit JSON output")
+    args = p.parse_args(argv)
+
+    res = run_checks(
+        strict_main=args.strict_main,
+        forbid_terms=args.forbid,
+        extra_scan_paths=args.scan_path,
+        git_ref=args.ref,
+    )
+    if args.json:
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+    else:
+        for it in res["issues"]:
+            hint = f" [hint: {it['fix_hint']}]" if it.get("fix_hint") else ""
+            print(f"ERROR [{it['code']}] {it['location']}: {it['message']}{hint}")
+        print(f"Privacy check ({res['branch']}): {res['errors']} error(s).")
+    return 1 if res["errors"] else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

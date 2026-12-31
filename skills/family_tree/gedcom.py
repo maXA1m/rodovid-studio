@@ -1,0 +1,319 @@
+#!/usr/bin/env python3
+"""
+rodovid-studio — Pure-Python GEDCOM 5.5.1 / 7.0 import & export bridge.
+
+- `export_gedcom(case_dir, out_path, proven_only=False)`: exports `data/people.json`
+  and non-rejected `parent_child` / `spouses` links to a standard UTF-8 `.ged` file.
+- `import_gedcom(ged_path, case_dir)`: ingests `INDI` and `FAM` records into `data/`,
+  tagging imported tree facts as `tree_assertion` claims and `candidate` links so
+  unverified assertions never masquerade as primary archival proof.
+"""
+import argparse
+import datetime as dt
+import json
+import re
+from pathlib import Path
+from typing import Any
+
+YEAR_RE = re.compile(r"\b(1[5-9]\d{2}|20\d{2})\b")
+
+
+def _load_json(path: Path, default: Any) -> Any:
+    if not path.is_file():
+        return default
+    return json.loads(path.read_text(encoding="utf-8-sig"))
+
+
+def _ged_name(display_name: str) -> str:
+    parts = display_name.strip().split()
+    if len(parts) >= 2:
+        return f"{' '.join(parts[:-1])} /{parts[-1]}/"
+    return display_name.strip()
+
+
+def export_gedcom(case_dir: Path, out_path: Path, proven_only: bool = False) -> dict[str, int]:
+    root = Path(case_dir).resolve()
+    people = _load_json(root / "data" / "people.json", [])
+    links = _load_json(root / "data" / "links.json", [])
+
+    allowed_statuses = {"supported", "accepted_working"} if proven_only else {"supported", "accepted_working", "candidate", "unresolved"}
+    active_links = [lnk for lnk in links if isinstance(lnk, dict) and lnk.get("status") in allowed_statuses]
+
+    # Build family units from spouses and parent_child links
+    families: list[dict[str, Any]] = []
+    pair_to_fam: dict[tuple[str, ...], dict[str, Any]] = {}
+    child_parents: dict[str, list[str]] = {}
+
+    for lnk in active_links:
+        kind = lnk.get("kind")
+        roles = lnk.get("roles") or {}
+        if kind == "spouses":
+            pids = sorted({p for p in lnk.get("person_ids", []) if isinstance(p, str)})
+            if len(pids) == 2 and tuple(pids) not in pair_to_fam:
+                fam = {"id": f"F{len(families) + 1:04d}", "parents": pids, "children": []}
+                families.append(fam)
+                pair_to_fam[tuple(pids)] = fam
+        elif kind == "parent_child":
+            par, ch = roles.get("parent"), roles.get("child")
+            if isinstance(par, str) and isinstance(ch, str):
+                child_parents.setdefault(ch, [])
+                if par not in child_parents[ch]:
+                    child_parents[ch].append(par)
+
+    for ch, pars in child_parents.items():
+        key = tuple(sorted(pars[:2]))
+        fam = pair_to_fam.get(key)
+        if fam is None:
+            fam = {"id": f"F{len(families) + 1:04d}", "parents": list(key), "children": []}
+            families.append(fam)
+            pair_to_fam[key] = fam
+        if ch not in fam["children"]:
+            fam["children"].append(ch)
+
+    fams_by_parent: dict[str, list[str]] = {}
+    famc_by_child: dict[str, list[str]] = {}
+    for fam in families:
+        for par in fam["parents"]:
+            fams_by_parent.setdefault(par, []).append(fam["id"])
+        for ch in fam["children"]:
+            famc_by_child.setdefault(ch, []).append(fam["id"])
+
+    lines = [
+        "0 HEAD",
+        "1 SOUR RODOVID_STUDIO",
+        "2 NAME rodovid-studio",
+        "1 GEDC",
+        "2 VERS 5.5.1",
+        "2 FORM LINEAGE-LINKED",
+        "1 CHAR UTF-8",
+        f"1 DATE {dt.date.today().strftime('%d %b %Y').upper()}",
+    ]
+
+    for p in people:
+        pid = p["id"]
+        lines.append(f"0 @{pid}@ INDI")
+        lines.append(f"1 NAME {_ged_name(p.get('display_name', pid))}")
+        if p.get("birth_year") or p.get("birth_place"):
+            lines.append("1 BIRT")
+            if p.get("birth_year"):
+                lines.append(f"2 DATE {p['birth_year']}")
+            if p.get("birth_place"):
+                lines.append(f"2 PLAC {p['birth_place']}")
+        if p.get("death_year") or p.get("living_status") == "deceased":
+            lines.append("1 DEAT" + (" Y" if not p.get("death_year") else ""))
+            if p.get("death_year"):
+                lines.append(f"2 DATE {p['death_year']}")
+        if p.get("notes"):
+            lines.append(f"1 NOTE {str(p['notes']).replace(chr(10), ' ')}")
+        for fid in famc_by_child.get(pid, []):
+            lines.append(f"1 FAMC @{fid}@")
+        for fid in fams_by_parent.get(pid, []):
+            lines.append(f"1 FAMS @{fid}@")
+
+    for fam in families:
+        lines.append(f"0 @{fam['id']}@ FAM")
+        if len(fam["parents"]) >= 1:
+            lines.append(f"1 HUSB @{fam['parents'][0]}@")
+        if len(fam["parents"]) >= 2:
+            lines.append(f"1 WIFE @{fam['parents'][1]}@")
+        for ch in fam["children"]:
+            lines.append(f"1 CHIL @{ch}@")
+
+    lines.append("0 TRLR")
+    out = Path(out_path).resolve()
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return {"individuals": len(people), "families": len(families)}
+
+
+def import_gedcom(ged_path: Path, case_dir: Path, source_title: str | None = None) -> dict[str, int]:
+    """Parse a GEDCOM file and append people, tree_assertion claims, and candidate links to a case."""
+    ged = Path(ged_path).resolve()
+    root = Path(case_dir).resolve()
+    data_dir = root / "data"
+    data_dir.mkdir(parents=True, exist_ok=True)
+
+    people = _load_json(data_dir / "people.json", [])
+    sources = _load_json(data_dir / "sources.json", [])
+    claims = _load_json(data_dir / "claims.json", [])
+    links = _load_json(data_dir / "links.json", [])
+
+    raw_lines = ged.read_text(encoding="utf-8-sig", errors="replace").splitlines()
+    indis: dict[str, dict[str, Any]] = {}
+    fams: dict[str, dict[str, Any]] = {}
+    cur_type = None
+    cur_id = None
+    cur_subtag = None
+
+    for line in raw_lines:
+        parts = line.strip().split(" ", 2)
+        if len(parts) < 2:
+            continue
+        level = parts[0]
+        if level == "0":
+            cur_subtag = None
+            if len(parts) >= 3 and parts[1].startswith("@") and parts[1].endswith("@"):
+                xref = parts[1].strip("@")
+                tag = parts[2].strip()
+                if tag == "INDI":
+                    cur_type, cur_id = "INDI", xref
+                    indis[xref] = {"name": xref, "birth_year": None, "birth_place": "", "death_year": None, "deceased": False, "notes": ""}
+                elif tag == "FAM":
+                    cur_type, cur_id = "FAM", xref
+                    fams[xref] = {"parents": [], "children": []}
+                else:
+                    cur_type, cur_id = None, None
+            else:
+                cur_type, cur_id = None, None
+            continue
+
+        tag = parts[1]
+        val = parts[2].strip() if len(parts) > 2 else ""
+
+        if cur_type == "INDI" and cur_id:
+            rec = indis[cur_id]
+            if level == "1":
+                cur_subtag = tag
+                if tag == "NAME":
+                    rec["name"] = val.replace("/", "").strip() or cur_id
+                elif tag == "DEAT":
+                    rec["deceased"] = True
+                elif tag == "NOTE" and val:
+                    rec["notes"] = (rec["notes"] + " " + val).strip()
+            elif level == "2":
+                if cur_subtag == "BIRT" and tag == "DATE":
+                    m = YEAR_RE.search(val)
+                    if m:
+                        rec["birth_year"] = int(m.group(1))
+                elif cur_subtag == "BIRT" and tag == "PLAC":
+                    rec["birth_place"] = val
+                elif cur_subtag == "DEAT" and tag == "DATE":
+                    rec["deceased"] = True
+                    m = YEAR_RE.search(val)
+                    if m:
+                        rec["death_year"] = int(m.group(1))
+        elif cur_type == "FAM" and cur_id and level == "1":
+            fam = fams[cur_id]
+            ref = val.strip("@")
+            if tag in ("HUSB", "WIFE") and ref:
+                fam["parents"].append(ref)
+            elif tag == "CHIL" and ref:
+                fam["children"].append(ref)
+
+    today = dt.date.today().isoformat()
+    next_p = len(people) + 1
+    next_s = len(sources) + 1
+    next_c = len(claims) + 1
+    next_l = len(links) + 1
+
+    src_id = f"S{next_s:04d}"
+    sources.append(
+        {
+            "id": src_id,
+            "title": source_title or f"Imported GEDCOM tree ({ged.name})",
+            "kind": "tree_assertion",
+            "provenance": f"GEDCOM import from {ged.name}",
+            "locator": ged.name,
+            "received_at": today,
+        }
+    )
+
+    xref_to_pid: dict[str, str] = {}
+    cur_year = dt.date.today().year
+    for xref, rec in indis.items():
+        pid = f"P{next_p:04d}"
+        next_p += 1
+        xref_to_pid[xref] = pid
+        if rec["deceased"] or (rec["birth_year"] and cur_year - rec["birth_year"] > 110):
+            living_status = "deceased"
+        else:
+            living_status = "unknown"
+        entry: dict[str, Any] = {
+            "id": pid,
+            "display_name": rec["name"],
+            "living_status": living_status,
+            "extensions": {"gedcom_xref": xref},
+        }
+        if rec["birth_year"]:
+            entry["birth_year"] = rec["birth_year"]
+        if rec["death_year"]:
+            entry["death_year"] = rec["death_year"]
+        if rec["birth_place"]:
+            entry["birth_place"] = rec["birth_place"]
+        if rec["notes"]:
+            entry["notes"] = rec["notes"]
+        people.append(entry)
+
+    added_claims = 0
+    added_links = 0
+    for fxref, fam in fams.items():
+        parents = [xref_to_pid[x] for x in fam["parents"] if x in xref_to_pid]
+        children = [xref_to_pid[x] for x in fam["children"] if x in xref_to_pid]
+        for par in parents:
+            for ch in children:
+                cid = f"C{next_c:04d}"
+                next_c += 1
+                lid = f"L{next_l:04d}"
+                next_l += 1
+                claims.append(
+                    {
+                        "id": cid,
+                        "source_id": src_id,
+                        "subject_person_ids": [par, ch],
+                        "text_as_written": f"GEDCOM FAM @{fxref}@ lists {par} as parent of {ch}.",
+                        "statement_kind": "source_statement",
+                        "normalized_statement": f"Imported GEDCOM tree asserts {par} is parent of {ch}.",
+                        "locator": f"FAM @{fxref}@",
+                        "reading_confidence": {"level": "high", "reason": "Structured GEDCOM tag parsed cleanly."},
+                    }
+                )
+                links.append(
+                    {
+                        "id": lid,
+                        "kind": "parent_child",
+                        "person_ids": [par, ch],
+                        "roles": {"parent": par, "child": ch},
+                        "status": "candidate",
+                        "claim_ids": [cid],
+                        "identity_confidence": {"level": "low", "reason": "Unverified GEDCOM tree assertion."},
+                        "relationship_confidence": {"level": "low", "reason": "Awaiting primary documentary record."},
+                        "assessed_by": "gedcom-import",
+                        "assessed_at": today,
+                    }
+                )
+                added_claims += 1
+                added_links += 1
+
+    (data_dir / "people.json").write_text(json.dumps(people, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (data_dir / "sources.json").write_text(json.dumps(sources, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (data_dir / "claims.json").write_text(json.dumps(claims, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (data_dir / "links.json").write_text(json.dumps(links, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return {"people_added": len(indis), "claims_added": added_claims, "links_added": added_links}
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="GEDCOM 5.5.1 / 7.0 import & export for rodovid-studio.")
+    sub = parser.add_subparsers(dest="cmd", required=True)
+
+    p_exp = sub.add_parser("export", help="Export case registry to a .ged file")
+    p_exp.add_argument("case_dir", help="Case directory (e.g. cases/<slug>)")
+    p_exp.add_argument("out_ged", help="Output .ged file path")
+    p_exp.add_argument("--proven-only", action="store_true", help="Only export supported/accepted_working links")
+
+    p_imp = sub.add_parser("import", help="Import a .ged file into a case as candidate tree assertions")
+    p_imp.add_argument("ged_file", help="Input .ged file")
+    p_imp.add_argument("case_dir", help="Target case directory (e.g. cases/<slug>)")
+    p_imp.add_argument("--title", default=None, help="Custom source title")
+
+    args = parser.parse_args(argv)
+    if args.cmd == "export":
+        res = export_gedcom(Path(args.case_dir), Path(args.out_ged), proven_only=args.proven_only)
+        print(f"EXPORTED GEDCOM: {args.out_ged} ({res['individuals']} individuals, {res['families']} families)")
+    else:
+        res = import_gedcom(Path(args.ged_file), Path(args.case_dir), source_title=args.title)
+        print(f"IMPORTED GEDCOM: +{res['people_added']} people, +{res['claims_added']} claims, +{res['links_added']} candidate links")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

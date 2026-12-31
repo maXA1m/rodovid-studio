@@ -1,0 +1,31 @@
+{
+  "id": "example_block",
+  "book": "main_book",
+  "target_chapter": "chapter_1",
+  "language": "en",
+  "approved_by_user": false,
+  "kicker": "CHAPTER ONE · HISTORICAL CONTEXT",
+  "title": "Title of the historical prologue",
+  "subtitle": "Region, years. A short subtitle",
+  "paragraphs": [
+    "A short paragraph of regional context from trusted sources, free of filler and of raw archive shelfmarks."
+  ],
+  "myth_fact": {
+    "title": "MYTH & FACT",
+    "text": "A calm, sourced correction of a common myth."
+  },
+  "meanwhile": {
+    "title": "MEANWHILE IN THE WORLD · YEAR",
+    "text": "One or two verified world events from the same year."
+  },
+  "image": {
+    "path": "history_assets/example_banner.jpg",
+    "banner_h_mm": 56,
+    "crop_y": 0.5,
+    "callouts": [],
+    "caption": "Caption and credit of the image (public domain).",
+    "source": ""
+  },
+  "sources_footer": "Sources: list of authoritative publications.",
+  "sources": []
+}
