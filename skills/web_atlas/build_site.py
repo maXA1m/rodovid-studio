@@ -24,6 +24,17 @@ TEMPLATES_DIR = SKILL_DIR / "templates"
 I18N_DIR = SKILL_DIR / "i18n"
 ENGINE_FONTS = REPO_ROOT / "engine" / "fonts"
 TREE_EXPLORER_JS = REPO_ROOT / "skills" / "family_tree" / "explorer" / "tree_explorer.js"
+DEFAULT_REPO_URL = "https://github.com/maXA1m/rodovid-studio"
+GITHUB_ICON_SVG = (
+    '<svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor" aria-hidden="true">'
+    '<path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 '
+    '0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 '
+    '1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 '
+    '0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27 '
+    '.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 '
+    '0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 '
+    '8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>'
+)
 
 
 def load_json(path: Path, default):
@@ -197,12 +208,65 @@ def build_site(
     site_title = title or web_cfg.get("title") or case_dir.name.replace("-", " ").title()
     site_sub = subtitle or web_cfg.get("subtitle") or ui.get("default_subtitle", "")
 
+    repo_url = web_cfg.get("repo_url", DEFAULT_REPO_URL)
+    if repo_url:
+        safe_repo = html.escape(repo_url, quote=True)
+        nav_repo_html = (
+            f'        <a class="nav-repo-link" href="{safe_repo}" target="_blank" rel="noopener noreferrer" '
+            f'aria-label="rodovid-studio on GitHub" title="rodovid-studio on GitHub">{GITHUB_ICON_SVG}</a>\n'
+        )
+        footer_brand_html = (
+            f'<a class="footer-repo-link" href="{safe_repo}" target="_blank" rel="noopener noreferrer">'
+            f'{GITHUB_ICON_SVG}<span>rodovid-studio</span></a>'
+        )
+    else:
+        nav_repo_html = ""
+        footer_brand_html = "rodovid-studio"
+
+    extra_meta_lines = []
+    site_url = web_cfg.get("site_url", "")
+    if site_url:
+        safe_url = html.escape(site_url, quote=True)
+        extra_meta_lines.append(f'  <link rel="canonical" href="{safe_url}" />')
+        extra_meta_lines.append(f'  <meta property="og:url" content="{safe_url}" />')
+    og_image = web_cfg.get("og_image", "")
+    if og_image:
+        extra_meta_lines.append(f'  <meta property="og:image" content="{html.escape(og_image, quote=True)}" />')
+    extra_meta = ("\n".join(extra_meta_lines) + "\n") if extra_meta_lines else ""
+
+    demo_banner = web_cfg.get("demo_banner")
+    if isinstance(demo_banner, dict) and demo_banner.get("text"):
+        b_text = html.escape(str(demo_banner["text"]))
+        b_links = []
+        if demo_banner.get("repo_url") or repo_url:
+            ru = html.escape(str(demo_banner.get("repo_url") or repo_url), quote=True)
+            rl = html.escape(str(demo_banner.get("repo_label", "View on GitHub")))
+            b_links.append(f'<a class="demo-bar-link" href="{ru}" target="_blank" rel="noopener noreferrer">{GITHUB_ICON_SVG}<span>{rl}</span></a>')
+        if demo_banner.get("template_url"):
+            tu = html.escape(str(demo_banner["template_url"]), quote=True)
+            tl = html.escape(str(demo_banner.get("template_label", "Use this template")))
+            b_links.append(f'<a class="demo-bar-link solid" href="{tu}" target="_blank" rel="noopener noreferrer">{tl}</a>')
+        demo_banner_html = (
+            '  <div class="demo-bar">\n'
+            '    <div class="demo-bar-inner">\n'
+            f'      <span class="demo-bar-text">{b_text}</span>\n'
+            f'      <div class="demo-bar-actions">{" ".join(b_links)}</div>\n'
+            '    </div>\n'
+            '  </div>\n'
+        )
+    else:
+        demo_banner_html = ""
+
     tpl = (TEMPLATES_DIR / "layout.html").read_text(encoding="utf-8")
     tpl = re.sub(r"\{\{T:([a-z0-9_]+)\}\}", lambda m: html.escape(ui.get(m.group(1), m.group(1)), quote=True), tpl)
     rendered = (
         tpl.replace("{{LANG}}", html.escape(lang, quote=True))
         .replace("{{SITE_TITLE}}", html.escape(site_title))
         .replace("{{SITE_SUBTITLE}}", html.escape(site_sub))
+        .replace("{{EXTRA_META}}", extra_meta)
+        .replace("{{DEMO_BANNER_HTML}}", demo_banner_html)
+        .replace("{{NAV_REPO_LINK}}", nav_repo_html)
+        .replace("{{FOOTER_BRAND_HTML}}", footer_brand_html)
         .replace("{{PAYLOAD_JSON}}", json.dumps(payload, ensure_ascii=False).replace("</", "<\\/"))
     )
     (target_dir / "index.html").write_text(rendered, encoding="utf-8")

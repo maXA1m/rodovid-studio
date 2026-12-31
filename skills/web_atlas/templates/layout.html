@@ -4,10 +4,14 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>{{SITE_TITLE}} — rodovid-studio</title>
-  <link rel="stylesheet" href="style.css" />
+  <meta name="description" content="{{SITE_SUBTITLE}}" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="{{SITE_TITLE}} — rodovid-studio" />
+  <meta property="og:description" content="{{SITE_SUBTITLE}}" />
+{{EXTRA_META}}  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <header class="nav">
+{{DEMO_BANNER_HTML}}  <header class="nav">
     <div class="nav-inner">
       <a class="brand" href="#top">
         <span class="brand-mark">rodovid-studio</span>
@@ -30,7 +34,7 @@
           <span class="cmd-trigger-label">{{T:search_trigger}}</span>
           <kbd class="kbd">Ctrl K</kbd>
         </button>
-      </div>
+{{NAV_REPO_LINK}}      </div>
     </div>
     <div class="read-progress" id="read-progress" aria-hidden="true"></div>
   </header>
@@ -152,7 +156,7 @@
 
   <footer class="footer">
     <div class="container footer-inner">
-      <span>rodovid-studio · {{SITE_TITLE}}</span>
+      <span class="footer-brand">{{FOOTER_BRAND_HTML}} · {{SITE_TITLE}}</span>
       <span>{{T:footer_right}}</span>
     </div>
   </footer>
