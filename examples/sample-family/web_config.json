@@ -1,7 +1,16 @@
 {
   "lang": "en",
   "title": "The Alder–Kowalski Family",
-  "subtitle": "100% fictional 4-generation reference chronicle & offline web atlas (1848–2026) showcasing rodovid-studio.",
+  "subtitle": "Interactive family history atlas and printable PDF chronicle demo built with rodovid-studio.",
+  "site_url": "https://maxa1m.github.io/rodovid-studio/",
+  "repo_url": "https://github.com/maXA1m/rodovid-studio",
+  "demo_banner": {
+    "text": "Live demo built with rodovid-studio — open-source genealogy book & offline family atlas studio",
+    "repo_url": "https://github.com/maXA1m/rodovid-studio",
+    "repo_label": "View on GitHub",
+    "template_url": "https://github.com/maXA1m/rodovid-studio/generate",
+    "template_label": "Create your private studio"
+  },
   "book_labels": {
     "sample_chronicle": "Alder–Kowalski Chronicle"
   },
@@ -19,7 +28,7 @@
       "book": "sample_chronicle",
       "title": "Civil Birth Register · Helena Kowalska",
       "year": "1904",
-      "subtitle": "Synthetic Folio 42, Entry 15 demonstrating primary scan presentation and SHA-256 verification.",
+      "subtitle": "Folio 42, Entry 15 demonstrating primary scan presentation and SHA-256 verification.",
       "path": "scans/sample_birth_register_1904.png",
       "hypothesis": false
     },
@@ -28,7 +37,7 @@
       "book": "sample_chronicle",
       "title": "Regional Railway Corridor Map",
       "year": "1904",
-      "subtitle": "Synthetic editorial cartography illustrating the fictional Nowa Dolina–Krakow corridor.",
+      "subtitle": "Editorial cartography illustrating the Nowa Dolina–Krakow corridor.",
       "path": "history_assets/rail_corridor_banner.png",
       "hypothesis": false
     }
@@ -37,7 +46,7 @@
     {
       "id": "civic_1928",
       "name": "Municipal Civic Merit Distinction",
-      "recipients": "Marek Kowalski (1928, fictional sample)",
+      "recipients": "Marek Kowalski (1928)",
       "path": "history_assets/civic_merit_emblem.png"
     }
   ]

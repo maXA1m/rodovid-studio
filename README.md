@@ -5,22 +5,23 @@ English | [Українська](README.uk.md)
 [![Engine Self-Test](https://github.com/maXA1m/rodovid-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/maXA1m/rodovid-studio/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-3E5566.svg)](LICENSE)
 
-A local studio for researching your family history with an AI coding assistant, turning archival records into print-ready PDF books, and generating an offline interactive web atlas you can share with relatives.
+Free, open-source genealogy software for researching your family history with a coding assistant, turning archival records and GEDCOM trees into printable PDF family history books, and creating an offline family tree website you can share with relatives.
 
 - **Live demo atlas:** [maXA1m.github.io/rodovid-studio](https://maxa1m.github.io/rodovid-studio/)
-- **Editorial book design:** quiet monochrome typography (`IBM Plex Sans`), wide margins, full-bleed historical chapter prologues, clean family trees, lifespan timelines, and migration maps.
-- **Grounded in records:** people, sources, literal transcriptions, and relationships are tracked separately with `SHA-256` scan checks, GEDCOM import/export, and an optional isolated folder for DNA notes.
+- **Printable family history books:** quiet monochrome typography (`IBM Plex Sans`), wide book margins, full-page historical chapter prologues, clean pedigree trees, lifespan timelines, and migration maps.
+- **Works with your existing trees:** import and export standard **GEDCOM (`.ged`)** files from MyHeritage, Ancestry, FamilySearch, or Gramps—no subscription or cloud lock-in.
+- **Grounded in archival records:** people, sources, verbatim transcriptions, and family relationships are tracked separately with `SHA-256` scan verification and an optional isolated folder for DNA notes.
 - **Private by default:** personal research stays on your computer or in your own private repository—never in the shared engine.
 
 ## Visual preview
 
-![PDF monograph pages preview](docs/assets/pdf-monograph-preview.jpg)
+![Printable PDF family chronicle pages preview](docs/assets/pdf-monograph-preview.jpg)
 
 ## Quick start
 
 > **Keep family data private:** Click **"Use this template" → Create a new repository → Private** instead of forking publicly (public forks on GitHub cannot be changed to private).
 
-Clone your private copy, open it in your AI coding assistant (Antigravity, Claude Code, Codex, or Cursor), and paste:
+Clone your private repository, open it in your assistant (Antigravity, Claude Code, Codex, or Cursor), and paste:
 
 ```text
 Read AGENTS.md.
@@ -29,21 +30,21 @@ Run `rodovid init <slug> --lang en` (or `--lang uk`) to create a local personal/
 then start the family intake interview with me in my language.
 ```
 
-## Project structure
+## What's inside
 
-Each area of the studio lives in its own folder under `skills/` together with its instructions (`SKILL.md`), scripts, and templates:
+Each area of the studio lives in its own folder under `skills/` together with its guide (`SKILL.md`), scripts, and templates:
 
 ```text
 rodovid-studio/
-├── AGENTS.md                   # Entry guide and privacy rules for AI assistants
+├── AGENTS.md                   # Entry guide and privacy rules
 ├── pyproject.toml              # Package setup and `rodovid` command-line tool
 ├── skills/
 │   ├── registry/               # Record validation, scan SHA-256 hashing, evidence catalog
-│   ├── book_builder/           # PDF book layout, archival plates, maps, trees, and page audit
+│   ├── book_builder/           # Printable PDF book layout, archival plates, maps, trees, and page audit
 │   ├── family_tree/            # Family tree builder, interactive tree viewer, GEDCOM import/export
-│   ├── web_atlas/              # Offline family website generator (local fonts, search, i18n)
-│   ├── dna/                    # Optional isolated tools for DNA clusters, segments, and briefs
-│   └── research/               # Intake interview, research workflow, and archive notes
+│   ├── web_atlas/              # Offline family history website generator (local fonts, search, i18n)
+│   ├── dna/                    # Optional isolated tools for DNA match clusters, segments, and briefs
+│   └── research/               # Intake interview, archival research workflow, and source notes
 ├── engine/                     # Shared CLI, case setup, privacy checker, and IBM Plex Sans fonts
 ├── cases/
 │   ├── _template/              # Empty English starter case
