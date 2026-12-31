@@ -8,7 +8,7 @@
   <meta property="og:type" content="website" />
   <meta property="og:title" content="{{SITE_TITLE}} — rodovid-studio" />
   <meta property="og:description" content="{{SITE_SUBTITLE}}" />
-{{EXTRA_META}}  <link rel="stylesheet" href="style.css" />
+{{EXTRA_META}}  <link rel="stylesheet" href="style.css?v={{STYLE_HASH}}" />
 </head>
 <body>
 {{DEMO_BANNER_HTML}}  <header class="nav">
@@ -192,7 +192,7 @@
   </dialog>
 
   <script>window.ATLAS_DATA = {{PAYLOAD_JSON}};</script>
-  <script src="tree_explorer.js"></script>
-  <script src="app.js"></script>
+  <script src="tree_explorer.js?v={{TREE_HASH}}"></script>
+  <script src="app.js?v={{APP_HASH}}"></script>
 </body>
 </html>
