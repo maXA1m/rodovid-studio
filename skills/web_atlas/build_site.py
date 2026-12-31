@@ -8,6 +8,7 @@ Automatically derives the family tree from `data/people.json` + `data/links.json
 when `web_config.json` omits `tree`, and bundles the isolated Family Tree Explorer.
 """
 import argparse
+import hashlib
 import html
 import json
 import re
@@ -257,6 +258,13 @@ def build_site(
     else:
         demo_banner_html = ""
 
+    def _short_hash(path: Path) -> str:
+        return hashlib.sha256(path.read_bytes()).hexdigest()[:8] if path.is_file() else "0"
+
+    style_hash = _short_hash(TEMPLATES_DIR / "style.css")
+    app_hash = _short_hash(TEMPLATES_DIR / "app.js")
+    tree_hash = _short_hash(TREE_EXPLORER_JS)
+
     tpl = (TEMPLATES_DIR / "layout.html").read_text(encoding="utf-8")
     tpl = re.sub(r"\{\{T:([a-z0-9_]+)\}\}", lambda m: html.escape(ui.get(m.group(1), m.group(1)), quote=True), tpl)
     rendered = (
@@ -264,6 +272,9 @@ def build_site(
         .replace("{{SITE_TITLE}}", html.escape(site_title))
         .replace("{{SITE_SUBTITLE}}", html.escape(site_sub))
         .replace("{{EXTRA_META}}", extra_meta)
+        .replace("{{STYLE_HASH}}", style_hash)
+        .replace("{{TREE_HASH}}", tree_hash)
+        .replace("{{APP_HASH}}", app_hash)
         .replace("{{DEMO_BANNER_HTML}}", demo_banner_html)
         .replace("{{NAV_REPO_LINK}}", nav_repo_html)
         .replace("{{FOOTER_BRAND_HTML}}", footer_brand_html)
