@@ -233,6 +233,9 @@ def build_site(
     og_image = web_cfg.get("og_image", "")
     if og_image:
         extra_meta_lines.append(f'  <meta property="og:image" content="{html.escape(og_image, quote=True)}" />')
+    gsc_token = web_cfg.get("google_site_verification", "")
+    if gsc_token:
+        extra_meta_lines.append(f'  <meta name="google-site-verification" content="{html.escape(str(gsc_token), quote=True)}" />')
     extra_meta = ("\n".join(extra_meta_lines) + "\n") if extra_meta_lines else ""
 
     demo_banner = web_cfg.get("demo_banner")
