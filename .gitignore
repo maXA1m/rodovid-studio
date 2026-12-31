@@ -1,0 +1,39 @@
+# Python & OS
+__pycache__/
+*.pyc
+*.egg-info/
+.DS_Store
+Thumbs.db
+.venv/
+*.part
+*.log
+.env
+
+# Heavy / generated artifacts (keep in cloud storage; verified by SHA-256 in data/sources.json)
+exports/
+dist/
+build/
+release/
+working/
+*.pdf
+cases/*/scans/
+cases/*/originals/
+cases/*/exports/
+cases/*/web/
+cases/*/archive/workers/
+cases/*/archive/drafts/
+cases/*/dna/raw/
+cases/*/dna/*raw*.txt
+cases/*/dna/*raw*.csv
+cases/*/dna/*.zip
+cases/*/dna/*.gz
+cases/*/dna/*.vcf
+cases/*/dna/*.bam
+examples/*/exports/
+examples/*/web/
+
+# Family data never belongs on main: ignore every case except the shipped templates.
+# On a local personal/<slug> branch, append `!cases/<slug>/` below to track your own case.
+cases/*
+!cases/_template/
+!cases/_template_uk/

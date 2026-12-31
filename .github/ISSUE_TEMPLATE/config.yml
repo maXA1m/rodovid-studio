@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security & Private Data Disclosure
+    url: https://github.com/maXA1m/rodovid-studio/security/advisories/new
+    about: Report vulnerabilities or accidental personal data exposure privately.

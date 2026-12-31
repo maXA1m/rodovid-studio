@@ -1,0 +1,46 @@
+name: Deploy Demo Web Atlas (GitHub Pages)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    # Run only on the canonical repository (prevents failures on private template copies)
+    if: github.repository == 'maXA1m/rodovid-studio'
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install rodovid-studio
+        run: pip install -e .
+      - name: Build fictional demo monograph PDF & web atlas
+        run: |
+          rodovid validate examples/sample-family --hashes
+          python examples/sample-family/books/build_sample_book.py --with-history
+          rodovid audit-pdf examples/sample-family/exports/Alder_Kowalski_Chronicle_and_Era_rev1.pdf
+          rodovid build-site examples/sample-family --out _site
+      - name: Setup Pages
+        uses: actions/configure-pages@v6
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

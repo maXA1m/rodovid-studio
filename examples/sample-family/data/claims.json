@@ -1,0 +1,55 @@
+[
+  {
+    "id": "C0001",
+    "source_id": "S0001",
+    "subject_person_ids": ["P0004", "P0005", "P0006"],
+    "text_as_written": "Entry 15, 03 Mar 1904: Helena Kowalska, daughter of Marek Kowalski (watchmaker) and Zofia, Nowa Dolina.",
+    "statement_kind": "source_statement",
+    "normalized_statement": "Helena Kowalska was born 3 March 1904 in Nowa Dolina to watchmaker Marek Kowalski and Zofia.",
+    "locator": "Folio 42, Entry 15",
+    "reading_confidence": {
+      "level": "high",
+      "reason": "Clear, legible register entry verified against local SHA-256 scan."
+    }
+  },
+  {
+    "id": "C0002",
+    "source_id": "S0002",
+    "subject_person_ids": ["P0003", "P0004"],
+    "text_as_written": "Irena Kowalska, born 1931 in Krakow, daughter of Helena Kowalska; arrived in Chicago in 1957.",
+    "statement_kind": "source_statement",
+    "normalized_statement": "Irena Kowalska-Alder (1931-2016) was the daughter of Helena Kowalska.",
+    "locator": "Book 1931/IV, p. 88",
+    "reading_confidence": {
+      "level": "high",
+      "reason": "Printed civil abstract and typed passenger arrival card."
+    }
+  },
+  {
+    "id": "C0003",
+    "source_id": "S0005",
+    "subject_person_ids": ["P0001", "P0002", "P0003"],
+    "text_as_written": "Daniel Alder (b. 1962, Chicago) is son of Irena Kowalska-Alder and father of Nora Alder (b. 1991, Toronto).",
+    "statement_kind": "source_statement",
+    "normalized_statement": "Direct three-generation lineage confirmed by family records and intake interview.",
+    "locator": "Session 1 notes",
+    "reading_confidence": {
+      "level": "high",
+      "reason": "Direct first-hand living family testimony corroborated by civil documents."
+    }
+  },
+  {
+    "id": "C0004",
+    "source_id": "S0004",
+    "subject_person_ids": ["P0007", "P0005"],
+    "text_as_written": "House 7, Stary Most: Stanislaw Kowalski (b. c. 1848), clocksmith, household includes one young son.",
+    "statement_kind": "inference",
+    "derivation": "Same rare occupation (clocksmith/watchmaker) in neighboring village 12 km from Nowa Dolina suggests Stanislaw may be Marek's father, pending marriage register verification.",
+    "normalized_statement": "Stanislaw Kowalski is a plausible candidate father for Marek Kowalski.",
+    "locator": "Parcel 19, House 7",
+    "reading_confidence": {
+      "level": "medium",
+      "reason": "Index entry without original parish marriage folio yet."
+    }
+  }
+]

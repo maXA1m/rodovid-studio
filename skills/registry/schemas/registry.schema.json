@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rodovid-studio.local/schemas/registry.schema.json",
+  "title": "rodovid-studio Evidence Registry Schemas (Permissive / Extensible)",
+  "description": "Core structural contracts for data/*.json files. Every object allows additionalProperties so custom regional or archive metadata is never blocked.",
+  "$defs": {
+    "confidence": {
+      "type": "object",
+      "required": ["level", "reason"],
+      "additionalProperties": true,
+      "properties": {
+        "level": { "type": "string", "enum": ["high", "medium", "low", "undetermined"] },
+        "reason": { "type": "string", "minLength": 1 }
+      }
+    },
+    "person": {
+      "type": "object",
+      "required": ["id", "display_name", "living_status"],
+      "additionalProperties": true,
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "display_name": { "type": "string", "minLength": 1 },
+        "living_status": { "type": "string", "enum": ["living", "deceased", "unknown"] },
+        "birth_year": { "type": ["integer", "string", "null"] },
+        "death_year": { "type": ["integer", "string", "null"] },
+        "birth_place": { "type": "string" },
+        "notes": { "type": "string" }
+      }
+    },
+    "local_file": {
+      "type": "object",
+      "required": ["path", "provenance", "received_at", "sha256", "bytes", "role"],
+      "additionalProperties": true,
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "provenance": { "type": "string", "minLength": 1 },
+        "received_at": { "type": "string", "minLength": 1 },
+        "sha256": { "type": "string", "pattern": "^[0-9a-fA-F]{64}$" },
+        "bytes": { "type": "integer", "minimum": 0 },
+        "role": { "type": "string", "minLength": 1 }
+      }
+    },
+    "source": {
+      "type": "object",
+      "required": ["id", "title", "kind", "provenance", "locator"],
+      "additionalProperties": true,
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "title": { "type": "string", "minLength": 1 },
+        "kind": { "type": "string", "minLength": 1 },
+        "provenance": { "type": "string", "minLength": 1 },
+        "locator": { "type": "string", "minLength": 1 },
+        "url": { "type": "string" },
+        "files": { "type": "array", "items": { "$ref": "#/$defs/local_file" } }
+      }
+    },
+    "claim": {
+      "type": "object",
+      "required": [
+        "id", "source_id", "subject_person_ids", "text_as_written",
+        "statement_kind", "normalized_statement", "locator", "reading_confidence"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "source_id": { "type": "string", "minLength": 1 },
+        "subject_person_ids": { "type": "array", "items": { "type": "string" } },
+        "text_as_written": { "type": "string", "minLength": 1 },
+        "statement_kind": { "type": "string", "enum": ["source_statement", "inference"] },
+        "normalized_statement": { "type": "string", "minLength": 1 },
+        "locator": { "type": "string", "minLength": 1 },
+        "reading_confidence": { "$ref": "#/$defs/confidence" }
+      }
+    },
+    "link": {
+      "type": "object",
+      "required": [
+        "id", "kind", "person_ids", "roles", "status", "claim_ids",
+        "identity_confidence", "relationship_confidence", "assessed_by", "assessed_at"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "kind": { "type": "string", "enum": ["identity", "parent_child", "spouses", "siblings", "family_circle"] },
+        "person_ids": { "type": "array", "items": { "type": "string" } },
+        "roles": { "type": "object", "additionalProperties": { "type": "string" } },
+        "status": { "type": "string", "enum": ["candidate", "accepted_working", "supported", "unresolved", "rejected"] },
+        "claim_ids": { "type": "array", "items": { "type": "string" } },
+        "identity_confidence": { "$ref": "#/$defs/confidence" },
+        "relationship_confidence": { "$ref": "#/$defs/confidence" },
+        "assessed_by": { "type": "string", "minLength": 1 },
+        "assessed_at": { "type": "string", "minLength": 1 }
+      }
+    },
+    "search": {
+      "type": "object",
+      "required": [
+        "id", "date", "question_id", "repository", "query_or_route",
+        "method", "coverage", "gaps", "result", "next_step"
+      ],
+      "additionalProperties": true
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "lang": "uk",
+  "title": "Назва родинного атласу",
+  "subtitle": "Короткий опис ліній роду, регіонів і періоду.",
+  "book_labels": {
+    "main_book": "Основна хроніка"
+  },
+  "books_pdf": [],
+  "exclude_source_keywords": [
+    "dna",
+    "днк",
+    "private",
+    "приватн"
+  ],
+  "tree": {},
+  "gallery": [],
+  "medals": []
+}

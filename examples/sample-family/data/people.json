@@ -1,0 +1,68 @@
+[
+  {
+    "id": "P0001",
+    "display_name": "Nora Alder",
+    "living_status": "living",
+    "birth_year": 1991,
+    "birth_place": "Toronto, Canada",
+    "role": "Generation I · Focal Person",
+    "notes": "Fictional demo case owner compiling six generations of family records across Central Europe and North America."
+  },
+  {
+    "id": "P0002",
+    "display_name": "Daniel Alder",
+    "living_status": "living",
+    "birth_year": 1962,
+    "birth_place": "Chicago, USA",
+    "role": "Generation II · Father",
+    "notes": "Civil engineer who preserved his grandmother Helena's correspondence and watchmaker ledger."
+  },
+  {
+    "id": "P0003",
+    "display_name": "Irena Kowalska-Alder",
+    "living_status": "deceased",
+    "birth_year": 1931,
+    "death_year": 2016,
+    "birth_place": "Krakow, Poland",
+    "role": "Generation III · Paternal Grandmother",
+    "notes": "Migrated from Krakow to Chicago in 1957; documented in civil birth and passenger arrival records."
+  },
+  {
+    "id": "P0004",
+    "display_name": "Helena Kowalska",
+    "living_status": "deceased",
+    "birth_year": 1904,
+    "death_year": 1983,
+    "birth_place": "Nowa Dolina (fictional)",
+    "role": "Generation IV · Great-Grandmother",
+    "notes": "Daughter of watchmaker Marek Kowalski; birth recorded in Folio 42, Entry 15 (3 March 1904)."
+  },
+  {
+    "id": "P0005",
+    "display_name": "Marek Kowalski",
+    "living_status": "deceased",
+    "birth_year": 1876,
+    "death_year": 1941,
+    "birth_place": "Nowa Dolina (fictional)",
+    "role": "Generation V · Great-Great-Grandfather",
+    "notes": "Master railway watchmaker awarded a 1928 civic distinction for municipal clockwork service."
+  },
+  {
+    "id": "P0006",
+    "display_name": "Zofia Kowalska",
+    "living_status": "deceased",
+    "birth_year": 1880,
+    "birth_place": "Nowa Dolina (fictional)",
+    "role": "Generation V · Great-Great-Grandmother",
+    "notes": "Last documented in the 1936 municipal directory (death date unknown — presented as after 1936)."
+  },
+  {
+    "id": "P0007",
+    "display_name": "Stanislaw Kowalski",
+    "living_status": "deceased",
+    "birth_year": 1848,
+    "birth_place": "Stary Most (fictional)",
+    "role": "Generation VI? · Candidate Ancestor",
+    "notes": "Working hypothesis from 1880 tax cadastre; awaiting marriage register confirmation linking him as Marek's father."
+  }
+]

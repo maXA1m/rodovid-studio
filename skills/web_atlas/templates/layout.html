@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="{{LANG}}">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{SITE_TITLE}} — rodovid-studio</title>
+  <meta name="description" content="{{SITE_SUBTITLE}}" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="{{SITE_TITLE}} — rodovid-studio" />
+  <meta property="og:description" content="{{SITE_SUBTITLE}}" />
+{{EXTRA_META}}  <link rel="stylesheet" href="style.css?v={{STYLE_HASH}}" />
+</head>
+<body>
+{{DEMO_BANNER_HTML}}  <header class="nav">
+    <div class="nav-inner">
+      <a class="brand" href="#top">
+        <span class="brand-mark">rodovid-studio</span>
+        <span class="brand-sep">/</span>
+        <span class="brand-sub">{{SITE_TITLE}}</span>
+      </a>
+      <div class="nav-right">
+        <nav class="nav-links" aria-label="{{T:nav_aria}}">
+          <a href="#tree">{{T:nav_tree}}</a>
+          <a href="#chapters">{{T:nav_chapters}}</a>
+          <a href="#archive" id="nav-archive">{{T:nav_archive}}</a>
+          <a href="#medals" id="nav-medals">{{T:nav_medals}}</a>
+          <a href="#sources">{{T:nav_sources}}</a>
+        </nav>
+        <button class="cmd-trigger" id="cmd-trigger" type="button" aria-label="{{T:search_trigger}}">
+          <svg class="icon-search" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+            <circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+            <line x1="10.8" y1="10.8" x2="14.2" y2="14.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          <span class="cmd-trigger-label">{{T:search_trigger}}</span>
+          <kbd class="kbd">Ctrl K</kbd>
+        </button>
+{{NAV_REPO_LINK}}      </div>
+    </div>
+    <div class="read-progress" id="read-progress" aria-hidden="true"></div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="hero-mesh" aria-hidden="true"></div>
+      <div class="hero-inner">
+        <span class="hero-pill">{{T:hero_kicker}}</span>
+        <h1>{{SITE_TITLE}}</h1>
+        <p class="hero-lead">{{SITE_SUBTITLE}}</p>
+
+        <div class="hero-actions">
+          <div class="book-links" id="book-links"></div>
+          <button class="hero-search-pill" id="hero-search-btn" type="button">
+            <svg class="icon-search" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
+              <circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+              <line x1="10.8" y1="10.8" x2="14.2" y2="14.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+            <span>{{T:search_placeholder}}</span>
+            <kbd class="kbd">Ctrl K</kbd>
+          </button>
+        </div>
+
+        <div class="bento-metrics" id="hero-metrics"></div>
+      </div>
+    </section>
+
+    <section class="section" id="tree">
+      <div class="section-head">
+        <div>
+          <p class="kicker">{{T:tree_kicker}}</p>
+          <h2>{{T:tree_title}}</h2>
+          <p class="section-sub">{{T:tree_sub}}</p>
+        </div>
+        <div class="segmented" id="tree-tabs"></div>
+      </div>
+      <div class="tree-shell">
+        <div class="tree-canvas" id="tree-canvas"></div>
+        <aside class="inspector" id="tree-inspector" aria-live="polite"></aside>
+      </div>
+    </section>
+
+    <section class="section full-bleed-section" id="chapters">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <p class="kicker ice">{{T:chapters_kicker}}</p>
+            <h2>{{T:chapters_title}}</h2>
+            <p class="section-sub">{{T:chapters_sub}}</p>
+          </div>
+          <div class="segmented" id="carousel-book-tabs">
+            <button class="seg-btn active" type="button" data-book="all">{{T:all}}</button>
+          </div>
+        </div>
+        <div class="carousel-toolbar">
+          <span class="carousel-meta" id="carousel-counter"></span>
+          <div class="carousel-arrows">
+            <button class="circle-btn" id="prev-slide" type="button" aria-label="{{T:prev_slide}}">‹</button>
+            <button class="circle-btn" id="next-slide" type="button" aria-label="{{T:next_slide}}">›</button>
+          </div>
+        </div>
+      </div>
+      <div class="bleed-stage" id="bleed-stage"></div>
+      <div class="container">
+        <p class="bleed-caption" id="bleed-caption"></p>
+        <article class="prologue-article" id="prologue-article"></article>
+        <div class="chapter-pills" id="chapter-pills"></div>
+      </div>
+    </section>
+
+    <section class="section" id="archive">
+      <div class="section-head">
+        <div>
+          <p class="kicker">{{T:archive_kicker}}</p>
+          <h2>{{T:archive_title}}</h2>
+          <p class="section-sub">{{T:archive_sub}}</p>
+        </div>
+        <div class="segmented" id="gallery-tabs">
+          <button class="seg-btn active" type="button" data-gal="all">{{T:all}}</button>
+        </div>
+      </div>
+      <div class="gallery-grid" id="gallery-grid"></div>
+    </section>
+
+    <section class="section" id="medals">
+      <div class="section-head">
+        <div>
+          <p class="kicker">{{T:awards_kicker}}</p>
+          <h2>{{T:awards_title}}</h2>
+          <p class="section-sub">{{T:awards_sub}}</p>
+        </div>
+      </div>
+      <div class="medals-grid" id="medals-grid"></div>
+    </section>
+
+    <section class="section" id="sources">
+      <div class="section-head">
+        <div>
+          <p class="kicker">{{T:sources_kicker}}</p>
+          <h2>{{T:sources_title}}</h2>
+          <p class="section-sub">{{T:sources_sub}}</p>
+        </div>
+        <div class="segmented" id="source-tabs">
+          <button class="seg-btn active" type="button" data-src="all">{{T:all}}</button>
+          <button class="seg-btn" type="button" data-src="original_record">{{T:src_archives}}</button>
+          <button class="seg-btn" type="button" data-src="history_web">{{T:src_era}}</button>
+          <button class="seg-btn" type="button" data-src="with_url">{{T:src_with_link}}</button>
+        </div>
+      </div>
+      <div class="search-bar">
+        <label class="visually-hidden" for="source-search">{{T:src_search_placeholder}}</label>
+        <input id="source-search" class="search-input" type="search" placeholder="{{T:src_search_placeholder}}" />
+        <span class="search-count" id="source-count"></span>
+      </div>
+      <div class="source-list" id="source-list"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span class="footer-brand">{{FOOTER_BRAND_HTML}} · {{SITE_TITLE}}</span>
+      <span>{{T:footer_right}}</span>
+    </div>
+  </footer>
+
+  <!-- Unified Command / Instant Search Modal -->
+  <dialog class="cmd-dialog" id="cmd-dialog" closedby="any" aria-label="{{T:search_trigger}}">
+    <div class="cmd-shell">
+      <div class="cmd-head">
+        <svg class="icon-search" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+          <circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+          <line x1="10.8" y1="10.8" x2="14.2" y2="14.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        <label class="visually-hidden" for="cmd-input">{{T:search_placeholder}}</label>
+        <input id="cmd-input" class="cmd-input" type="search" autocomplete="off" placeholder="{{T:search_placeholder}}" />
+        <button class="cmd-esc" id="cmd-close" type="button" aria-label="{{T:lightbox_close}}">Esc</button>
+      </div>
+      <div class="cmd-results" id="cmd-results" role="listbox"></div>
+    </div>
+  </dialog>
+
+  <!-- Native Modal Lightbox with Gallery Navigation -->
+  <dialog class="lightbox-dialog" id="lightbox" closedby="any" aria-label="{{T:archive_title}}">
+    <div class="lightbox-bar">
+      <span class="lightbox-counter" id="lightbox-counter"></span>
+      <button class="lightbox-close" id="lightbox-close" type="button" aria-label="{{T:lightbox_close}}">×</button>
+    </div>
+    <button class="lightbox-nav prev" id="lightbox-prev" type="button" aria-label="{{T:lightbox_prev}}">‹</button>
+    <figure class="lightbox-figure">
+      <img id="lightbox-img" src="" alt="" />
+      <figcaption id="lightbox-cap"></figcaption>
+    </figure>
+    <button class="lightbox-nav next" id="lightbox-next" type="button" aria-label="{{T:lightbox_next}}">›</button>
+  </dialog>
+
+  <script>window.ATLAS_DATA = {{PAYLOAD_JSON}};</script>
+  <script src="tree_explorer.js?v={{TREE_HASH}}"></script>
+  <script src="app.js?v={{APP_HASH}}"></script>
+</body>
+</html>
