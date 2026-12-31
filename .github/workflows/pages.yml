@@ -34,7 +34,7 @@ jobs:
           rodovid audit-pdf examples/sample-family/exports/Alder_Kowalski_Chronicle_and_Era_rev1.pdf
           rodovid build-site examples/sample-family --out _site
       - name: Setup Pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
