@@ -1,0 +1,38 @@
+{
+  "id": "rail_corridor_1900",
+  "book": "sample_chronicle",
+  "target_chapter": "chapter_1",
+  "approved_by_user": true,
+  "layout": "full",
+  "kicker": "CHAPTER ONE · HISTORICAL CONTEXT",
+  "title": "Railway Time and Watchmakers, 1890–1914",
+  "subtitle": "Central European regional rail towns at the turn of the twentieth century",
+  "paragraphs": [
+    "Before the expansion of trunk railway lines in the late nineteenth century, every market town kept its own local solar noon. As scheduled express and freight trains stitched provincial river valleys to metropolitan hubs like Krakow and Vienna, precise mechanical timekeeping shifted from a luxury craft into daily civic infrastructure.",
+    "Small-town watchmakers and station clock technicians suddenly occupied a vital place in local economic life. Guild directories from the era show artisans training apprentices across neighboring parishes, repairing pocket chronometers for conductors, and maintaining municipal tower clocks that set the rhythm of schools, markets, and workshops.",
+    "Those same rail corridors later carried the next generation outward—first to regional universities and workshops, and across mid-century transatlantic passages to cities such as Chicago and Toronto. Reading a family chronicle alongside its transport geography reveals why modest workshops along a single river valley became stepping stones between continents."
+  ],
+  "myth_fact": {
+    "title": "Myth & Fact",
+    "text": "Myth: Nineteenth-century village artisans rarely traveled beyond their birth parish. Fact: Tax cadastres and guild rolls show skilled tradespeople—millers, watchmakers, and surveyors—frequently relocating 10 to 40 kilometers along new rail junctions to serve expanding stations."
+  },
+  "meanwhile": {
+    "title": "Meanwhile · 1904",
+    "text": "In 1904, standard Central European Time was barely a decade old, the Trans-Siberian main line neared completion, and the first section of the New York City Subway opened to passengers."
+  },
+  "image": {
+    "path": "history_assets/rail_corridor_banner.png",
+    "banner_h_mm": 60,
+    "crop_y": 0.50,
+    "callouts": [
+      {"label": "Stary Most", "rx": 0.28, "ry": 0.61, "dx": -14, "dy": 10, "primary": false},
+      {"label": "Nowa Dolina", "rx": 0.52, "ry": 0.48, "dx": 16, "dy": 10, "primary": true},
+      {"label": "Krakow Junction", "rx": 0.78, "ry": 0.39, "dx": 14, "dy": -10, "primary": false}
+    ],
+    "caption": "Synthetic minimalist topographic banner illustrating the fictional Stary Most–Nowa Dolina rail corridor."
+  },
+  "sources": [
+    {"publisher": "Example Academic Press", "title": "Standard Time and Central European Railways (Demo Citation)", "url": "https://en.wikipedia.org/wiki/Railway_time"}
+  ],
+  "sources_footer": "Note: 100% synthetic demonstration prologue for rodovid-studio showcasing full-bleed 210 mm banners, map callouts, and matched cards."
+}

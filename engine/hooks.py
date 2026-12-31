@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""
+rodovid-studio — Install local git pre-push privacy hook.
+
+Blocks any attempt to push `personal/*` branches (or any branch tracking non-template
+files under `cases/`) to any remote, and runs `rodovid check-privacy --strict-main`
+before pushing `main`.
+"""
+import argparse
+import stat
+import sys
+from pathlib import Path
+
+from engine.paths import REPO_ROOT
+
+MARKER = "# rodovid-studio-privacy-hook"
+
+HOOK_BODY = f"""#!/bin/sh
+{MARKER}
+# Blocks pushing private family branches (personal/*) or non-template cases/* files.
+
+PY=""
+if [ -x ".venv/Scripts/python.exe" ]; then
+  PY=".venv/Scripts/python.exe"
+elif [ -x ".venv/bin/python" ]; then
+  PY=".venv/bin/python"
+elif command -v python3 >/dev/null 2>&1; then
+  PY="python3"
+elif command -v python >/dev/null 2>&1; then
+  PY="python"
+fi
+
+while read local_ref local_sha remote_ref remote_sha; do
+  branch="${{local_ref#refs/heads/}}"
+  case "$branch" in
+    personal/*)
+      echo "BLOCKED: Refusing to push private family branch '$branch'." >&2
+      echo "Personal branches must remain strictly local (see SECURITY.md)." >&2
+      exit 1
+      ;;
+  esac
+  if [ "$local_sha" != "0000000000000000000000000000000000000000" ]; then
+    leaked=$(git ls-tree -r --name-only "$local_sha" -- cases/ | grep -Ev '^cases/(_template|_template_uk)/' || true)
+    if [ -n "$leaked" ]; then
+      echo "BLOCKED: Ref '$local_ref' contains private family files under cases/:" >&2
+      echo "$leaked" | head -n 10 >&2
+      exit 1
+    fi
+    if [ -n "$PY" ] && [ -f "engine/cli.py" ]; then
+      "$PY" engine/cli.py check-privacy --strict-main --ref "$local_sha" || exit 1
+    fi
+  fi
+done
+exit 0
+"""
+
+
+def install_hook(repo_root: Path = REPO_ROOT, force: bool = False) -> Path:
+    hooks_dir = repo_root / ".git" / "hooks"
+    if not hooks_dir.is_dir():
+        raise RuntimeError(f"Git hooks directory not found: {hooks_dir}")
+    hook_path = hooks_dir / "pre-push"
+    if hook_path.exists() and not force:
+        existing = hook_path.read_text(encoding="utf-8", errors="ignore")
+        if MARKER not in existing:
+            raise FileExistsError(f"Custom pre-push hook already exists at {hook_path}. Re-run with --force to replace.")
+    hook_path.write_text(HOOK_BODY, encoding="utf-8", newline="\n")
+    mode = hook_path.stat().st_mode
+    hook_path.chmod(mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+    return hook_path
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--force", action="store_true", help="Overwrite an existing non-rodovid pre-push hook")
+    args = p.parse_args(argv)
+    try:
+        hp = install_hook(force=args.force)
+    except Exception as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
+    print(f"Installed pre-push privacy hook: {hp}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

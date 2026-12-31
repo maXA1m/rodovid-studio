@@ -1,0 +1,27 @@
+name: Feature Request
+description: Suggest a new skill, diagram, locale, or workflow improvement
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **PRIVACY WARNING:** Keep all examples fictional or anonymized—never include real personal or family records.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or goal
+      description: What workflow or capability would this unlock?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed approach
+      description: Which skill (`skills/*`) or CLI command should own this?
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy confirmation
+      options:
+        - label: I confirm this proposal contains zero real personal, family, or DNA data.
+          required: true

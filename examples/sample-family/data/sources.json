@@ -1,0 +1,60 @@
+[
+  {
+    "id": "S0001",
+    "title": "Civil Birth Register, Nowa Dolina, Folio 42 (1904)",
+    "kind": "original_record",
+    "provenance": "Synthetic Municipal Archive Demo Collection",
+    "locator": "Fond 104, Vol. 12, Folio 42, Entry 15",
+    "review_status": "reviewed",
+    "reviewed_scope": "Folio 42, Entry 15 (Helena Kowalska)",
+    "reviewer": "demo-editor",
+    "reviewer_type": "human",
+    "reviewed_at": "2026-01-10",
+    "illegible_parts": [],
+    "files": [
+      {
+        "path": "scans/sample_birth_register_1904.png",
+        "provenance": "Synthetic archival folio generated for rodovid-studio demo",
+        "received_at": "2026-01-10",
+        "sha256": "ebcce351939fe5d403389a4dc62e9e6f48544dc319b5102142ffa14f329daeab",
+        "bytes": 55572,
+        "role": "primary_scan"
+      }
+    ]
+  },
+  {
+    "id": "S0002",
+    "title": "Krakow Civil Registry & 1957 Passenger Manifest (Synthetic)",
+    "kind": "original_record",
+    "provenance": "Synthetic Port & Civil Records Demo",
+    "locator": "Book 1931/IV, p. 88; Arrival Roll 1957-09"
+  },
+  {
+    "id": "S0003",
+    "title": "Municipal Guild Directory & 1928 Civic Distinction List",
+    "kind": "historical_copy",
+    "provenance": "Regional Railway Heritage Library (Synthetic)",
+    "locator": "Yearbook 1928, p. 114; Directory 1936, p. 62"
+  },
+  {
+    "id": "S0004",
+    "title": "Stary Most Parish Tax Cadastre (1880, Synthetic)",
+    "kind": "derivative_index",
+    "provenance": "Provincial Cadastre Index (Synthetic)",
+    "locator": "Parcel 19, House 7"
+  },
+  {
+    "id": "S0005",
+    "title": "Family Oral Interview with Daniel Alder (2025)",
+    "kind": "family_testimony",
+    "provenance": "Recorded family intake session (Synthetic)",
+    "locator": "Session 1 notes"
+  },
+  {
+    "id": "S0006",
+    "title": "Private DNA Autosomal Cluster Notes (Isolated Example)",
+    "kind": "research_report",
+    "provenance": "Isolated dna/ research folder (auto-excluded from family web atlas)",
+    "locator": "dna/PROGRESS_LOG.md"
+  }
+]
