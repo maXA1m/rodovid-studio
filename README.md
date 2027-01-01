@@ -6,16 +6,16 @@ English | [Українська](README.uk.md) | [Polski](README.pl.md)
 [![Release](https://img.shields.io/github/v/release/maXA1m/rodovid-studio?color=3E5566)](https://github.com/maXA1m/rodovid-studio/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-3E5566.svg)](LICENSE)
 
-**Open-source, AI-first genealogy studio** for researching your family history in real archives, turning verified records and GEDCOM trees into printable A4 family history books, and building an offline family web atlas you can share with relatives.
+Free, open-source genealogy studio for researching your family history with an AI assistant, turning archival records and GEDCOM trees into printable A4 family history books, and creating an offline family atlas you can share with relatives.
 
-> **Why `rodovid-studio`?** Most genealogy tools lock you into a cloud subscription, drop raw tables into dated reports, or lack Central-Eastern European archival tooling. `rodovid-studio` keeps your entire research archive in plain, auditable local JSON, equips coding assistants with parallel research tools, and outputs museum-grade A4 monographs and zero-CDN web atlases.
+Most genealogy platforms lock your tree behind a subscription, export dated tables, and offer little help with Central and Eastern European archives. Rodovid Studio keeps your entire archive locally on your computer, pairs coding assistants with real archival research tools, and produces clean, book-quality chronicles and offline family websites.
 
 - **Live demo atlas:** [maXA1m.github.io/rodovid-studio](https://maxa1m.github.io/rodovid-studio/)
-- **Printable A4 family history books (zero layout drift):** quiet monochrome typography (`IBM Plex Sans`, Arctic Slate & Glacial Ice Blue), wide book margins, full-bleed historical chapter prologues, registry-driven pedigree trees, lifespan timelines, migration maps with geographic uncertainty halos, and **1-command `rodovid quick-book`** monographs from any `.ged` file or case (`en`, `uk`, `pl`).
-- **Parallel AI research harness:** file-locked atomic `rodovid patch --auto-ids` (with automatic validator rollback), branch task locks (`rodovid lock`), weakest-link blast-radius wave planning (`rodovid gaps`), respectful archive pacing (`rodovid archives`), and unindexed metric-book column strip slicing (`rodovid scan-triage`).
-- **Flagship Ukraine, Poland, Post-USSR & Diaspora pack:** historical jurisdiction-to-archive routing (`e-Arkhiv`, `TsDIAK`, `TsDIAL`, `AGAD`, `Szukaj w Archiwach`, `Geneteka`, **`Pamyat Naroda` / `OBD Memorial`**, **`DuckArchive Inspector`** (`inspector.duckarchive.com`), `PRA.in.ua`, `Ridni.org`, `Open List`, `Yandex Archives`, `Familio`, `VGD`, `FamilySearch`, `Arolsen`, and US/Canada/Brazil/Argentina diaspora portals), cross-script surname/patronymic matrices, and exact Julian ↔ Gregorian dual-date conversion.
-- **Grounded in primary evidence:** separates people, sources (`independence_group` copy-chain checks), verbatim transcriptions (`locator_bbox` handwriting crops rendered directly into PDF plates & Web Atlas Lightbox), and links (`supported` vs. `candidate`) with `SHA-256` scan integrity and isolated DNA tooling.
-- **Private by default, warm and complete for family:** keep family research in an external private folder (`--dir ~/my-family`) or local `personal/*` branch; living relatives stay fully visible in family books and offline atlases by default (EXIF/GPS stripped automatically; opt-in `--hide-living` for public demos).
+- **Printable heirloom books:** quiet monochrome typography, wide book margins, full-page historical chapter prologues, generational trees, lifespan timelines, migration maps, and instant A4 monographs from any GEDCOM file.
+- **AI-assisted archival research:** coordinate research across branches without losing track of sources, slice dense unindexed parish books for easier reading, and prioritize the weakest links in your tree first.
+- **Built for Ukraine, Poland, Post-USSR, and Diaspora archives:** routes historical regions to modern custodians across Ukrainian state archives, Polish state archives and Geneteka, Pamyat Naroda, DuckArchive Inspector, PRA, Ridni, Open List, Yandex Archives, Familio, VGD, FamilySearch, Arolsen, and Americas immigration portals, alongside cross-script surname matrices and exact Julian-to-Gregorian date conversion.
+- **Grounded in primary evidence:** separates people, archival sources, verbatim transcriptions, and family relationships, verifies every scan against corruption, and embeds cropped handwriting highlights right into your book and web atlas.
+- **Private by default, warm and complete for family:** keep personal research in a standalone local folder or private branch; living relatives stay fully visible in your family books and offline atlas while GPS photo metadata is stripped automatically and an optional privacy mode masks living people for public demos.
 
 ## Visual preview
 
@@ -23,20 +23,20 @@ English | [Українська](README.uk.md) | [Polski](README.pl.md)
 
 ## Quick start
 
-### Option A — 10-second monograph from an existing GEDCOM (`.ged`)
+### Option A — Build an A4 chronicle in seconds from an existing GEDCOM tree
 
 ```bash
 pip install -e .
-rodovid quick-book path/to/family.ged --lang en   # supports en, uk, pl
+rodovid quick-book path/to/family.ged --lang en
 ```
 
-Instantly compiles a print-ready A4 PDF chronicle with your generational tree, lifespan chart, registry directory, and a weakest-link verification roadmap—automatically verified by `rodovid audit-pdf`.
+This creates a print-ready A4 PDF chronicle with your generational tree, lifespan chart, family directory, and a step-by-step verification roadmap in English, Ukrainian, or Polish.
 
-### Option B — Full AI-assisted archival research workspace
+### Option B — Start a full AI-assisted research studio
 
-> **Keep family data private:** Click **"Use this template" → Create a new repository → Private** instead of forking publicly (public forks on GitHub cannot be made private).
+> **Keep family data private:** Click **Use this template → Create a new repository → Private** instead of forking publicly, because public forks on GitHub cannot be switched to private later.
 
-Clone your private repository (or install `rodovid-studio` and scaffold an external `--dir` workspace), open it in your assistant (Antigravity, Claude Code, Codex, or Cursor), and paste:
+Clone your private repository, open it in Antigravity, Claude Code, Codex, or Cursor, and paste:
 
 ```text
 Read AGENTS.md.
@@ -47,62 +47,60 @@ then start the family intake interview with me in my language.
 
 ## What's inside
 
-Each domain lives in `skills/` together with its guide (`SKILL.md`), scripts, data catalogs, and co-located JSON locale bundles (`i18n/`):
-
 ```text
 rodovid-studio/
-├── AGENTS.md                   # Agent entry guide and privacy guardrails
-├── pyproject.toml              # Package setup and `rodovid` CLI
+├── AGENTS.md                   # Assistant entry guide and privacy rules
+├── pyproject.toml              # Package setup and rodovid CLI
 ├── skills/
-│   ├── registry/               # Evidence validator, chronology checks, SHA-256 hashing, catalog
-│   ├── book_builder/           # Printable A4 PDF engine, quick-book, diagrams, plates, audit-pdf, i18n/
-│   ├── family_tree/            # Auto-derived tree, EN/UK/PL kinship explorer, GEDCOM bridge, i18n/
-│   ├── web_atlas/              # Offline static web atlas (local fonts, Ctrl+K search, crops, i18n/)
-│   ├── dna/                    # Optional isolated DNA clustering, segment overlaps & private briefs
-│   └── research/               # Multi-agent harness, post-USSR/CEE/Diaspora portals, scan-triage, dates
-├── engine/                     # Shared CLI, constants, JSON i18n loader, privacy checker, IBM Plex Sans
+│   ├── registry/               # Evidence validation, chronology checks, scan hashing, catalog
+│   ├── book_builder/           # Printable A4 PDF books, quick-book, diagrams, plates, audit
+│   ├── family_tree/            # Auto-derived tree, kinship explorer, GEDCOM import/export
+│   ├── web_atlas/              # Offline family website with local fonts, search, and scan crops
+│   ├── dna/                    # Optional isolated tools for DNA clusters, segments, and briefs
+│   └── research/               # Multi-agent workflow, regional archive routing, dates, scan triage
+├── engine/                     # Shared CLI, locale loader, privacy checker, and bundled fonts
 ├── cases/
 │   ├── _template/              # Empty English starter case
 │   ├── _template_uk/           # Empty Ukrainian starter case
 │   └── _template_pl/           # Empty Polish starter case
 └── examples/
-    └── sample-family/          # 100% fictional family powering the live demo
+    └── sample-family/          # Fictional family powering the live demo
 ```
 
 ## Useful commands
 
 ```bash
-rodovid init --dir ~/my-family --lang en --title "Family" # Standalone private workspace (or `init <slug>`)
-rodovid quick-book path/to/tree.ged --lang en             # 1-command A4 monograph + verification plan (en|uk|pl)
-rodovid validate <case_dir> --hashes                      # Check records, chronology, independence_group & SHA-256
-rodovid patch <case_dir> delta.json --auto-ids            # Parallel-agent safe atomic delta patch with rollback
-rodovid lock claim <case_dir> L0001 --owner agent-1       # Coordinate parallel subagents across branches
-rodovid gaps <case_dir>                                   # Rank weakest links by blast radius & plan next wave
-rodovid archives check https://pamyat-naroda.ru           # Check archive access mode & pacing rules
-rodovid jurisdiction --region "Podolia" --year 1895       # Historical jurisdiction -> modern archive custodian router
-rodovid name-variants "Ковальський" --given "Іван"        # Cross-script surname, given-name & patronymic matrix
-rodovid dates 1896-10-14 --from julian                    # Exact Julian <-> Gregorian dual-calendar conversion
-rodovid scan-triage scans/book.pdf --out /tmp/triage      # Slice unindexed scans into ruler-marked column strips
-rodovid hash-scan <case_dir> scans/record.png             # Prepare a 6-field scan entry for sources.json
-rodovid evidence-catalog <case_dir>                       # Export a pure-fact and scan index
-rodovid audit-pdf <case_dir>/exports/<book>.pdf           # Verify PDF page fill, margins & editorial rules
-rodovid build-site <case_dir> [--lang pl] [--hide-living] # Build the offline web atlas in web/
-rodovid gedcom export <case_dir> exports/family.ged       # Export or import GEDCOM 5.5.1 / 7.0 (.ged) trees
-rodovid kinship <case_dir> P0001 P0007                    # Resolve EN/UK/PL kinship title & weakest link
-rodovid check-privacy                                     # Verify zero private leaks & i18n/template parity
-rodovid self-test --strict-main                           # Run the full test & deterministic eval suite
+rodovid init --dir ~/my-family --lang en --title "Family" # Create a standalone private workspace
+rodovid quick-book path/to/tree.ged --lang en             # Build an A4 chronicle from a GEDCOM file
+rodovid validate <case_dir> --hashes                      # Verify records, chronology, and scan hashes
+rodovid patch <case_dir> delta.json --auto-ids            # Apply a validated atomic update
+rodovid lock claim <case_dir> L0001 --owner agent-1       # Lock a branch while researching in parallel
+rodovid gaps <case_dir>                                   # Rank weakest links and plan next searches
+rodovid archives check https://pamyat-naroda.ru           # Check archive access mode and pacing
+rodovid jurisdiction --region "Podolia" --year 1895       # Map a historical region to modern archives
+rodovid name-variants "Ковальський" --given "Іван"        # Generate cross-script spelling variants
+rodovid dates 1896-10-14 --from julian                    # Convert Julian and Gregorian dates
+rodovid scan-triage scans/book.pdf --out /tmp/triage      # Slice unindexed scans into readable strips
+rodovid hash-scan <case_dir> scans/record.png             # Register a scan with its SHA-256 hash
+rodovid evidence-catalog <case_dir>                       # Export a complete fact and scan index
+rodovid audit-pdf <case_dir>/exports/<book>.pdf           # Check PDF layout quality and page fill
+rodovid build-site <case_dir> [--lang pl] [--hide-living] # Build the offline family web atlas
+rodovid gedcom export <case_dir> exports/family.ged       # Export or import standard GEDCOM trees
+rodovid kinship <case_dir> P0001 P0007                    # Find the relationship path and weakest link
+rodovid check-privacy                                     # Check for accidental private-data leaks
+rodovid self-test --strict-main                           # Run the full test suite
 ```
 
-## Languages & Easy Localization
+## Languages
 
-- **3 built-in starter languages:** English (`en`), Ukrainian (`uk`), and Polish (`pl`)—complete with starter templates (`cases/_template/`, `cases/_template_uk/`, `cases/_template_pl/`), localized `quick-book` PDFs, traditional kinship terms (e.g., Ukrainian `вуйко`/`стрийко`, Polish `wuj`/`stryj`/`brat stryjeczny`), dual-calendar months, and Web Atlas UI.
-- **Zero-code language extension:** all localized strings live in co-located JSON files next to their modules (`engine/i18n/`, `skills/book_builder/i18n/`, `skills/family_tree/i18n/`, `skills/family_tree/i18n/kinship/`, `skills/web_atlas/i18n/`, `skills/research/data/date_locales.json`), automatically checked for key parity by `rodovid check-privacy`.
-- `IBM Plex Sans` covers Latin (including Polish diacritics) and Cyrillic scripts out of the box (drop a matching TTF into `engine/fonts/` for Greek, Hebrew, Arabic, or CJK).
+- **English, Ukrainian, and Polish out of the box:** complete starter templates, printable quick-book editions, traditional kinship names, dual-calendar months, and web atlas interfaces are ready to use immediately.
+- **Easy to translate further:** every language string lives in plain JSON files alongside its module rather than inside code, so adding a new language takes only translating those JSON files and running the privacy parity check.
+- **Latin and Cyrillic built in:** the bundled IBM Plex Sans font supports Polish diacritics, Ukrainian Cyrillic, and standard Latin scripts with no extra setup.
 
 ## Privacy
 
-`.gitignore` on `main` excludes every personal folder under `cases/*` (except the three empty templates) along with scans, raw DNA exports, PDFs, and built websites. Run `rodovid install-hooks` to block accidental pushes of `personal/*` branches to public remotes (opt in your own private template backup remote once with `git config rodovid.privateRemote origin`). See [SECURITY.md](SECURITY.md).
+Personal family folders, raw scans, DNA exports, generated PDFs, and built websites are ignored by default on the public branch. Installing the local pre-push hook prevents accidental pushes of personal family branches to public repositories while still letting you back up to your own private repository when you choose. Read more in [SECURITY.md](SECURITY.md).
 
 ## License
 
-Code, templates, example case, and documentation are released under the [MIT License](LICENSE), `Copyright (c) 2026 Max Mironenko`. Any family data you add stays private and belongs to you. Fonts are `IBM Plex Sans` under SIL OFL 1.1 (`engine/fonts/OFL.txt`).
+Code, starter templates, the fictional sample family, and documentation are released under the [MIT License](LICENSE), Copyright 2026 Max Mironenko. Any family data you add stays private and belongs solely to you. Bundled fonts are IBM Plex Sans under the SIL Open Font License 1.1.
