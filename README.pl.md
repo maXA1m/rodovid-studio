@@ -33,11 +33,11 @@ Sklonuj https://github.com/maXA1m/rodovid-studio, skonfiguruj środowisko i przy
 
 ### Wariant B — Rozpocznij badania historii rodziny od zera
 
-Najpierw kliknij **Use this template → Create a new repository → Private** na GitHubie, aby Twoje dane rodzinne pozostały prywatne, a następnie wklej:
-
 ```text
-Sklonuj moje prywatne repozytorium <adres-repozytorium>, przeczytaj AGENTS.md, skonfiguruj wszystko i rozpocznij ze mną wywiad wstępny o rodzinie po polsku.
+Sklonuj https://github.com/maXA1m/rodovid-studio, przeczytaj AGENTS.md, skonfiguruj wszystko i utwórz dla mnie prywatne lokalne archiwum rodzinne wraz z wywiadem wstępnym po polsku.
 ```
+
+Chcesz mieć również prywatną kopię zapasową na GitHubie? Najpierw kliknij **Use this template → Create a new repository → Private** i podaj asystentowi adres swojego prywatnego repozytorium.
 
 ## Co jest w środku
 

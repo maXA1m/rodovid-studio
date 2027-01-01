@@ -33,11 +33,11 @@ Clone https://github.com/maXA1m/rodovid-studio, set it up, and build a printable
 
 ### Option B — Start researching your family from scratch
 
-First click **Use this template → Create a new repository → Private** on GitHub so your family records stay private, then paste:
-
 ```text
-Clone my private repository <your-repo-url>, read AGENTS.md, set everything up, and start the family intake interview with me in English.
+Clone https://github.com/maXA1m/rodovid-studio, read AGENTS.md, set everything up, and start a private local family archive for me with the intake interview in English.
 ```
+
+Want a private GitHub backup as well? Click **Use this template → Create a new repository → Private** first, then give your assistant your private repository link instead.
 
 ## What's inside
 
