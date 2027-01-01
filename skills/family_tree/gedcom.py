@@ -15,6 +15,8 @@ import re
 from pathlib import Path
 from typing import Any
 
+from engine.editions import mask_person, scrub_hidden_names
+
 YEAR_RE = re.compile(r"\b(1[0-9]{3}|20\d{2})\b")
 
 
@@ -48,11 +50,23 @@ def _ged_name(display_name: str) -> str:
     return cleaned
 
 
-def export_gedcom(case_dir: Path, out_path: Path, proven_only: bool = False) -> dict[str, int]:
+def export_gedcom(
+    case_dir: Path,
+    out_path: Path,
+    proven_only: bool = False,
+    hide_living: bool = False,
+    lang: str = "en",
+) -> dict[str, int]:
     root = Path(case_dir).resolve()
-    people = _load_json(root / "data" / "people.json", [])
+    people_raw = _load_json(root / "data" / "people.json", [])
     links = _load_json(root / "data" / "links.json", [])
-    people_by_id = {p["id"]: p for p in people if isinstance(p, dict) and p.get("id")}
+    people = [mask_person(p, lang=lang, hide_living=hide_living) for p in people_raw if isinstance(p, dict) and p.get("id")]
+    hidden_names = [
+        raw.get("display_name", "")
+        for raw, masked in zip([p for p in people_raw if isinstance(p, dict) and p.get("id")], people)
+        if masked.get("_redacted")
+    ]
+    people_by_id = {p["id"]: p for p in people}
 
     allowed_statuses = {"supported", "accepted_working"} if proven_only else {"supported", "accepted_working", "candidate", "unresolved"}
     active_links = [lnk for lnk in links if isinstance(lnk, dict) and lnk.get("status") in allowed_statuses]
@@ -125,7 +139,8 @@ def export_gedcom(case_dir: Path, out_path: Path, proven_only: bool = False) -> 
             if p.get("death_year"):
                 lines.append(f"2 DATE {_ged_clean(p['death_year'])}")
         if p.get("notes"):
-            lines.append(f"1 NOTE {_ged_clean(p['notes'])}")
+            note_txt = scrub_hidden_names(str(p["notes"]), hidden_names, lang=lang) if hidden_names else str(p["notes"])
+            lines.append(f"1 NOTE {_ged_clean(note_txt)}")
         for fid in famc_by_child.get(pid, []):
             lines.append(f"1 FAMC @{fid}@")
         for fid in fams_by_parent.get(pid, []):
@@ -401,6 +416,8 @@ def main(argv: list[str] | None = None) -> int:
     p_exp.add_argument("case_dir", help="Case directory (e.g. cases/<slug>)")
     p_exp.add_argument("out_ged", help="Output .ged file path")
     p_exp.add_argument("--proven-only", action="store_true", help="Only export supported/accepted_working links")
+    p_exp.add_argument("--hide-living", action="store_true", help="Mask living relatives for public export (default: keep full family details)")
+    p_exp.add_argument("--lang", choices=("en", "uk"), default="en", help="Placeholder language when --hide-living is set")
 
     p_imp = sub.add_parser("import", help="Import a .ged file into a case as candidate tree assertions")
     p_imp.add_argument("ged_file", help="Input .ged file")
@@ -409,7 +426,13 @@ def main(argv: list[str] | None = None) -> int:
 
     args = parser.parse_args(argv)
     if args.cmd == "export":
-        res = export_gedcom(Path(args.case_dir), Path(args.out_ged), proven_only=args.proven_only)
+        res = export_gedcom(
+            Path(args.case_dir),
+            Path(args.out_ged),
+            proven_only=args.proven_only,
+            hide_living=args.hide_living,
+            lang=args.lang,
+        )
         print(f"EXPORTED GEDCOM: {args.out_ged} ({res['individuals']} individuals, {res['families']} families)")
     else:
         res = import_gedcom(Path(args.ged_file), Path(args.case_dir), source_title=args.title)

@@ -105,6 +105,17 @@ CORE_SOURCE_KINDS = {
 REVIEW_FIELDS = ("reviewed_scope", "reviewer", "reviewer_type", "reviewed_at", "illegible_parts")
 SHA256_RE = re.compile(r"^[0-9a-fA-F]{64}$")
 PERCENT_RE = re.compile(r"\b\d{1,3}\s*%")
+YEAR_RE = re.compile(r"\b(1[0-9]{3}|20\d{2})\b")
+
+
+def _extract_year(val: Any) -> int | None:
+    if isinstance(val, int) and not isinstance(val, bool):
+        return val
+    if isinstance(val, str):
+        m = YEAR_RE.search(val)
+        if m:
+            return int(m.group(1))
+    return None
 
 
 def sha256_file(path: Path) -> str:
@@ -538,6 +549,24 @@ class RegistryValidator:
                     for nv in rec.get("name_variants", []) if isinstance(rec.get("name_variants"), list) else []:
                         if isinstance(nv, dict) and nv.get("source_id"):
                             self._check_ref(nv["source_id"], "S", f"{loc}.name_variants")
+                    by = _extract_year(rec.get("birth_year"))
+                    dy = _extract_year(rec.get("death_year"))
+                    if by is not None and dy is not None:
+                        if dy < by:
+                            self.add_issue(
+                                "impossible_lifespan",
+                                loc,
+                                f"death_year ({dy}) precedes birth_year ({by}).",
+                                fix_hint="Verify and correct birth_year or death_year against primary sources.",
+                            )
+                        elif (dy - by) > 125:
+                            self.add_issue(
+                                "implausible_lifespan",
+                                loc,
+                                f"Lifespan span ({by}–{dy}, {dy - by} yrs) exceeds 125 years.",
+                                fix_hint="Check whether two namesakes of different generations were merged into one record.",
+                                warning=True,
+                            )
 
                 elif ns == "S":
                     kind_val = rec.get("kind")
@@ -545,6 +574,15 @@ class RegistryValidator:
                         self.add_issue("invalid_kind", f"{loc}.kind", "Source 'kind' must be a non-empty string.", fix_hint="e.g. 'original_record'.")
                     elif self.strict_kinds and kind_val not in CORE_SOURCE_KINDS:
                         self._check_enum(kind_val, CORE_SOURCE_KINDS, f"{loc}.kind", warning=True)
+                    if "independence_group" in rec and rec["independence_group"] is not None:
+                        ig = rec["independence_group"]
+                        if not isinstance(ig, str) or not ig.strip():
+                            self.add_issue(
+                                "invalid_independence_group",
+                                f"{loc}.independence_group",
+                                "independence_group must be a non-empty string identifier.",
+                                fix_hint='Set independence_group to a shared record group ID (e.g. "IG_1895_baptism_42") or remove it.',
+                            )
                     self._check_review_metadata(rec, loc)
                     if "locator_variants" in rec:
                         if not isinstance(rec["locator_variants"], list):
@@ -590,6 +628,36 @@ class RegistryValidator:
                             "Claims with statement_kind='inference' must include a non-empty 'derivation'.",
                             fix_hint="Explain the documentary logic behind this inference.",
                         )
+                    if "locator_bbox" in rec and rec["locator_bbox"] is not None:
+                        bb = rec["locator_bbox"]
+                        ok_bb = (
+                            isinstance(bb, list)
+                            and len(bb) == 4
+                            and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in bb)
+                            and 0.0 <= float(bb[0]) < float(bb[2]) <= 1.0
+                            and 0.0 <= float(bb[1]) < float(bb[3]) <= 1.0
+                        )
+                        if not ok_bb:
+                            self.add_issue(
+                                "invalid_locator_bbox",
+                                f"{loc}.locator_bbox",
+                                "locator_bbox must be [x0, y0, x1, y1] normalized floats with 0 <= x0 < x1 <= 1 and 0 <= y0 < y1 <= 1.",
+                                fix_hint="Provide normalized crop coordinates like [0.05, 0.30, 0.95, 0.45].",
+                            )
+                    claim_yr = _extract_year(rec.get("event_year") or rec.get("date"))
+                    if claim_yr is not None:
+                        for subj_id in rec.get("subject_person_ids", []) if isinstance(rec.get("subject_person_ids"), list) else []:
+                            subj = self.index["P"].get(subj_id)
+                            if subj:
+                                sdy = _extract_year(subj.get("death_year"))
+                                if sdy is not None and claim_yr > sdy + 1 and str(rec.get("event_kind", "")).lower() not in ("probate", "burial", "estate", "memorial", "rehabilitation"):
+                                    self.add_issue(
+                                        "event_after_death",
+                                        loc,
+                                        f"Claim dated {claim_yr} occurs after {subj_id}'s recorded death_year ({sdy}).",
+                                        fix_hint="Confirm whether this is a posthumous mention (set event_kind) or a different namesake.",
+                                        warning=True,
+                                    )
 
                 elif ns == "L":
                     self._check_enum(rec.get("kind"), LINK_KINDS, f"{loc}.kind")
@@ -637,6 +705,37 @@ class RegistryValidator:
                                     candidate_parents_by_child.setdefault(child_id, set()).add(parent_id)
                                 if rec.get("status") in ("supported", "accepted_working"):
                                     accepted_parents.setdefault(parent_id, []).append(child_id)
+                                # Biological chronology check on parent_child links
+                                if rec.get("relationship_nature") in (None, "biological", "unspecified"):
+                                    p_rec = self.index["P"].get(parent_id) or {}
+                                    c_rec = self.index["P"].get(child_id) or {}
+                                    p_by = _extract_year(p_rec.get("birth_year"))
+                                    p_dy = _extract_year(p_rec.get("death_year"))
+                                    c_by = _extract_year(c_rec.get("birth_year"))
+                                    if p_by is not None and c_by is not None:
+                                        age_at_birth = c_by - p_by
+                                        if age_at_birth < 12:
+                                            self.add_issue(
+                                                "impossible_parent_age",
+                                                loc,
+                                                f"Parent {parent_id} (b. {p_by}) would be {age_at_birth} yrs old when child {child_id} was born ({c_by}).",
+                                                fix_hint="Verify parent/child roles, birth years, or mark link 'rejected'.",
+                                            )
+                                        elif age_at_birth > 85:
+                                            self.add_issue(
+                                                "implausible_parent_age",
+                                                loc,
+                                                f"Parent {parent_id} (b. {p_by}) would be {age_at_birth} yrs old at {child_id}'s birth ({c_by}).",
+                                                fix_hint="Check for a skipped generation or namesake parent.",
+                                                warning=True,
+                                            )
+                                    if p_dy is not None and c_by is not None and c_by > p_dy + 1:
+                                        self.add_issue(
+                                            "child_born_after_parent_death",
+                                            loc,
+                                            f"Child {child_id} (b. {c_by}) was born more than 1 year after parent {parent_id} died ({p_dy}).",
+                                            fix_hint="Verify dates or check whether an identically named relative is the true parent.",
+                                        )
 
                     if rec.get("status") in ("supported", "accepted_working"):
                         if not rec.get("claim_ids"):
@@ -646,6 +745,35 @@ class RegistryValidator:
                                 "Accepted/supported links must cite at least one claim ID (C...).",
                                 fix_hint="Link the supporting claim(s) in claim_ids or downgrade status to 'candidate'.",
                             )
+                        elif rec.get("status") == "supported":
+                            backing_sources = []
+                            for cid in rec.get("claim_ids", []):
+                                c_obj = self.index["C"].get(cid)
+                                if c_obj:
+                                    s_obj = self.index["S"].get(c_obj.get("source_id", ""))
+                                    if s_obj:
+                                        backing_sources.append(s_obj)
+                            if backing_sources:
+                                distinct_sids = {s["id"] for s in backing_sources if s.get("id")}
+                                distinct_groups = {
+                                    (s.get("independence_group") or s["id"]) for s in backing_sources if s.get("id")
+                                }
+                                if len(distinct_sids) >= 2 and len(distinct_groups) == 1:
+                                    self.add_issue(
+                                        "single_independence_group",
+                                        loc,
+                                        f"Link cites {len(distinct_sids)} sources, but all share independence_group '{next(iter(distinct_groups))}' (copies/mirrors of one record).",
+                                        fix_hint="Corroborate with an independent record or note single-source basis in revisit_if.",
+                                        warning=True,
+                                    )
+                                if all(s.get("kind") == "tree_assertion" for s in backing_sources):
+                                    self.add_issue(
+                                        "tree_assertion_only_supported",
+                                        loc,
+                                        "Supported link relies exclusively on unverified tree_assertion sources.",
+                                        fix_hint="Downgrade status to 'candidate' until corroborated by a primary or independent record.",
+                                        warning=True,
+                                    )
                         for req_key in ("basis", "revisit_if", "assessed_by", "assessed_at"):
                             val = rec.get(req_key)
                             if not val or (isinstance(val, str) and not val.strip()):

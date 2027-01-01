@@ -17,6 +17,7 @@ from pathlib import Path
 
 from PIL import Image
 
+from engine.editions import save_clean_jpeg
 from skills.family_tree.graph import derive_tree_from_registry
 
 SKILL_DIR = Path(__file__).resolve().parent
@@ -92,22 +93,7 @@ def _safe_id(raw: str, fallback: str, used: set[str]) -> str:
 def save_web_jpg(src: Path | None, dst_path: Path, max_w: int = 1200, q: int = 86, crop_box=None) -> bool:
     if src is None or not src.is_file():
         return False
-    with Image.open(src) as opened:
-        if opened.mode in ("RGBA", "LA") or (opened.mode == "P" and "transparency" in opened.info):
-            bg = Image.new("RGB", opened.size, (255, 255, 255))
-            rgba = opened.convert("RGBA")
-            bg.paste(rgba, mask=rgba.split()[3])
-            im = bg
-        else:
-            im = opened.convert("RGB")
-        if crop_box and len(crop_box) == 4:
-            w, h = im.size
-            im = im.crop((int(w * crop_box[0]), int(h * crop_box[1]), int(w * crop_box[2]), int(h * crop_box[3])))
-        if im.width > max_w:
-            im = im.resize((max_w, int(im.height * max_w / im.width)), Image.Resampling.LANCZOS)
-        dst_path.parent.mkdir(parents=True, exist_ok=True)
-        im.save(dst_path, "JPEG", quality=q, optimize=True)
-    return True
+    return save_clean_jpeg(src, dst_path, max_w=max_w, quality=q, crop_box=crop_box)
 
 
 def build_site(
@@ -117,6 +103,7 @@ def build_site(
     include_pdfs: bool = True,
     lang: str | None = None,
     out_dir: Path | None = None,
+    hide_living: bool = False,
 ) -> Path:
     case_dir = Path(case_dir).resolve()
     target_dir = Path(out_dir).resolve() if out_dir else (case_dir / "web")
@@ -255,7 +242,12 @@ def build_site(
     # Single source of truth: auto-derive family tree from data/ when web_config omits `tree`
     tree_cfg = web_cfg.get("tree")
     if not tree_cfg:
-        tree_cfg = derive_tree_from_registry(case_dir, branch_title=ui.get("tree_title", "Lineage"))
+        tree_cfg = derive_tree_from_registry(
+            case_dir,
+            branch_title=ui.get("tree_title", "Lineage"),
+            hide_living=hide_living,
+            lang=lang,
+        )
 
     payload = {
         "ui": ui,
@@ -368,6 +360,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--subtitle", default=None)
     p.add_argument("--out", default=None, help="Optional output directory (default: <case_dir>/web)")
     p.add_argument("--no-pdfs", action="store_true")
+    p.add_argument("--hide-living", action="store_true", help="Mask living relatives for open public hosting (default: show full family names & dates)")
     a = p.parse_args(argv)
     build_site(
         Path(a.case_dir),
@@ -376,6 +369,7 @@ def main(argv: list[str] | None = None) -> int:
         include_pdfs=not a.no_pdfs,
         lang=a.lang,
         out_dir=Path(a.out) if a.out else None,
+        hide_living=a.hide_living,
     )
     return 0
 
