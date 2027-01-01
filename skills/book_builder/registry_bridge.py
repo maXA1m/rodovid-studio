@@ -8,24 +8,30 @@ book scripts (`cases/<slug>/books/*.py`):
 - `plate_from_claim(...)` -> `gallery_plate` automatically cropped & highlighted from `claims.json` `locator_bbox`
 """
 import datetime as dt
-import json
 from pathlib import Path
 from typing import Any
 
+from engine.constants import (
+    CLAIMS_FILE,
+    DATA_DIR_NAME,
+    LINKS_FILE,
+    LIVING_STATUS_LIVING,
+    PEOPLE_FILE,
+    PROVEN_LINK_STATUSES,
+    ROMAN_NUMERALS,
+    SOURCES_FILE,
+    STATUS_REJECTED,
+    load_json_file,
+)
 from engine.editions import extract_year, mask_person
+from engine.i18n_loader import load_locale
 from skills.family_tree.graph import derive_tree_from_registry
 
 from .diagrams import make_lifespan_chart, make_rail_tree
 from .layout import gallery_plate
 from .styles import set_case_dir
 
-ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
-
-
-def _load_json(path: Path, default: Any) -> Any:
-    if not path.is_file():
-        return default
-    return json.loads(path.read_text(encoding="utf-8-sig"))
+I18N_DIR = Path(__file__).resolve().parent / "i18n"
 
 
 def rail_tree_from_registry(
@@ -39,7 +45,7 @@ def rail_tree_from_registry(
     max_rows: int = 22,
 ):
     """Build a collision-free `make_rail_tree` directly from `data/people.json` + `data/links.json`."""
-    is_uk = lang == "uk"
+    loc = load_locale(I18N_DIR, lang)
     tree = derive_tree_from_registry(case_dir, hide_living=hide_living, lang=lang)
     branch = (tree or {}).get("registry") or {}
     generations = branch.get("generations") or []
@@ -48,17 +54,11 @@ def rail_tree_from_registry(
     if section_title:
         rows.append({"section": section_title})
     elif generations:
-        rows.append({
-            "section": (
-                "Реєстрова лінія роду · Документовані покоління та робочі версії"
-                if is_uk
-                else "Registry lineage · Documented generations and working hypotheses"
-            )
-        })
+        rows.append({"section": str(loc["rail_section"])})
 
     count = 0
     for g_idx, gen in enumerate(generations):
-        gen_num = ROMAN[g_idx] if g_idx < len(ROMAN) else str(g_idx + 1)
+        gen_num = ROMAN_NUMERALS[g_idx] if g_idx < len(ROMAN_NUMERALS) else str(g_idx + 1)
         for node in gen.get("nodes", []):
             if count >= max_rows:
                 break
@@ -80,9 +80,9 @@ def rail_tree_from_registry(
 
     return make_rail_tree(
         rows,
-        title=title or ("Поколінна схема роду" if is_uk else "Generational rail pedigree"),
-        legend_ok=legend_ok or ("Документально доведено" if is_uk else "Documented"),
-        legend_hyp=legend_hyp or ("Робоча версія" if is_uk else "Working hypothesis"),
+        title=title or str(loc["rail_title"]),
+        legend_ok=legend_ok or str(loc["legend_ok"]),
+        legend_hyp=legend_hyp or str(loc["legend_hyp"]),
     )
 
 
@@ -94,17 +94,17 @@ def lifespan_chart_from_registry(
     max_items: int = 14,
 ):
     """Build a `make_lifespan_chart` directly from `data/people.json`, preserving open-ended mentions."""
-    is_uk = lang == "uk"
+    loc = load_locale(I18N_DIR, lang)
     root = Path(case_dir).resolve()
-    people = _load_json(root / "data" / "people.json", [])
-    links = _load_json(root / "data" / "links.json", [])
+    people = load_json_file(root / DATA_DIR_NAME / PEOPLE_FILE, [])
+    links = load_json_file(root / DATA_DIR_NAME / LINKS_FILE, [])
 
     has_proven: set[str] = set()
     has_hyp: set[str] = set()
     for lnk in links:
-        if not isinstance(lnk, dict) or lnk.get("status") == "rejected":
+        if not isinstance(lnk, dict) or lnk.get("status") == STATUS_REJECTED:
             continue
-        is_ok = lnk.get("status") in ("supported", "accepted_working")
+        is_ok = lnk.get("status") in PROVEN_LINK_STATUSES
         for pid in lnk.get("person_ids", []):
             (has_proven if is_ok else has_hyp).add(pid)
 
@@ -123,7 +123,7 @@ def lifespan_chart_from_registry(
         last_seen = extract_year(p.get("last_known_year"))
         pid = p["id"]
         is_hyp = (pid in has_hyp) and (pid not in has_proven)
-        living = p.get("living_status") == "living"
+        living = p.get("living_status") == LIVING_STATUS_LIVING
 
         if dy is not None and dy >= by:
             end_yr = dy
@@ -132,15 +132,15 @@ def lifespan_chart_from_registry(
         elif living:
             end_yr = cur_year
             open_end = True
-            lbl = f"нар. {by}" if is_uk else f"born {by}"
+            lbl = str(loc["born_tpl"]).format(year=by)
         elif last_seen is not None and last_seen >= by:
             end_yr = last_seen
             open_end = True
-            lbl = f"{by} — після {last_seen}" if is_uk else f"{by} — after {last_seen}"
+            lbl = str(loc["after_tpl"]).format(start=by, last=last_seen)
         else:
             end_yr = min(cur_year, by + 35)
             open_end = True
-            lbl = f"бл. {by}" if is_uk else f"c. {by}"
+            lbl = str(loc["circa_tpl"]).format(year=by)
 
         items.append({
             "name": p.get("display_name", ""),
@@ -165,7 +165,7 @@ def lifespan_chart_from_registry(
     return make_lifespan_chart(
         items,
         eras=eras,
-        title=title or ("Хронологія життєвих дат та згадок" if is_uk else "Documented lifespans and open-ended mentions"),
+        title=title or str(loc["lifespan_title"]),
         min_yr=min_yr,
         max_yr=max_yr,
     )
@@ -181,12 +181,14 @@ def plate_from_claim(
     max_h_mm: float = 58.0,
     show_ref: bool = False,
     context_pad_y: float = 0.14,
+    lang: str = "en",
 ):
     """Build a `gallery_plate` automatically from a claim's linked scan & `locator_bbox`."""
+    loc = load_locale(I18N_DIR, lang)
     root = Path(case_dir).resolve()
     set_case_dir(root)
-    claims = _load_json(root / "data" / "claims.json", [])
-    sources = _load_json(root / "data" / "sources.json", [])
+    claims = load_json_file(root / DATA_DIR_NAME / CLAIMS_FILE, [])
+    sources = load_json_file(root / DATA_DIR_NAME / SOURCES_FILE, [])
 
     claim = next((c for c in claims if isinstance(c, dict) and c.get("id") == claim_id), None)
     if claim is None:
@@ -217,7 +219,7 @@ def plate_from_claim(
             min(1.0, by1 + context_pad_y),
         )
 
-    plate_title = title or source.get("title") or "Primary archival record"
+    plate_title = title or source.get("title") or str(loc["default_plate_title"])
     ref_text = f"{source.get('provenance', '')}, {claim.get('locator') or source.get('locator', '')}".strip(", ")
     verbatim = claim.get("text_as_written", "")
     trans_html = f"<i>{verbatim}</i>" if verbatim else None

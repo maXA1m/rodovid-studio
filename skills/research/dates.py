@@ -9,16 +9,14 @@ Uses exact astronomical Julian Day Number (JDN) arithmetic for zero century-edge
 import argparse
 import datetime as dt
 import json
+from pathlib import Path
 from typing import Any
 
-MONTHS_EN = (
-    "", "January", "February", "March", "April", "May", "June",
-    "July", "August", "September", "October", "November", "December",
-)
-MONTHS_UK_GEN = (
-    "", "січня", "лютого", "березня", "квітня", "травня", "червня",
-    "липня", "серпня", "вересня", "жовтня", "листопада", "грудня",
-)
+DATE_LOCALES_PATH = Path(__file__).resolve().parent / "data" / "date_locales.json"
+
+
+def _load_date_locales() -> dict[str, dict[str, Any]]:
+    return json.loads(DATE_LOCALES_PATH.read_text(encoding="utf-8-sig"))
 
 
 def julian_to_jdn(year: int, month: int, day: int) -> int:
@@ -75,7 +73,7 @@ def _validate_ymd(year: int, month: int, day: int, calendar: str) -> None:
         raise ValueError(f"Invalid Julian date: {year:04d}-{month:02d}-{day:02d}")
 
 
-def _fmt_dual(j: tuple[int, int, int], g: tuple[int, int, int], months: tuple[str, ...]) -> str:
+def _fmt_dual(j: tuple[int, int, int], g: tuple[int, int, int], months: list[str] | tuple[str, ...]) -> str:
     jy, jm, jd = j
     gy, gm, gd = g
     if jy == gy and jm == gm:
@@ -106,16 +104,20 @@ def convert_date(date_str: str, source_calendar: str = "julian") -> dict[str, An
 
     # Offset in days between calendars at this instant (e.g. +12 in 19th c., +13 in 20th c.)
     offset_days = jdn - gregorian_to_jdn(*jul)
+    locales = _load_date_locales()
+    dual = {code: _fmt_dual(jul, greg, cfg["months"]) for code, cfg in locales.items()}
 
-    return {
+    out: dict[str, Any] = {
         "input": date_str.strip(),
         "input_calendar": cal,
         "julian": f"{jul[0]:04d}-{jul[1]:02d}-{jul[2]:02d}",
         "gregorian": f"{greg[0]:04d}-{greg[1]:02d}-{greg[2]:02d}",
         "offset_days": offset_days,
-        "dual_en": _fmt_dual(jul, greg, MONTHS_EN),
-        "dual_uk": _fmt_dual(jul, greg, MONTHS_UK_GEN),
+        "dual": dual,
     }
+    for code, txt in dual.items():
+        out[f"dual_{code}"] = txt
+    return out
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -130,8 +132,8 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(res, ensure_ascii=False, indent=2))
         return 0
     print(f"Julian:    {res['julian']}  |  Gregorian: {res['gregorian']}  (offset: +{res['offset_days']}d)")
-    print(f"Editorial EN: {res['dual_en']}")
-    print(f"Editorial UK: {res['dual_uk']}")
+    for code, txt in res["dual"].items():
+        print(f"Editorial {code.upper()}: {txt}")
     return 0
 
 

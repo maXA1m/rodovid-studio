@@ -91,7 +91,7 @@ def run_self_test(strict_main: bool = False) -> int:
     )
 
     # 2. Template registry validation
-    for tpl in ("_template", "_template_uk"):
+    for tpl in ("_template", "_template_uk", "_template_pl"):
         res = validate_case(REPO_ROOT / "cases" / tpl, verify_hashes=True)
         check(f"validate cases/{tpl}", res["exit_code"] == 0, f"{res['errors']} errors, {res['warnings']} warnings")
 
@@ -108,11 +108,18 @@ def run_self_test(strict_main: bool = False) -> int:
         shutil.copytree(REPO_ROOT / "skills", mirror / "skills")
         shutil.copytree(REPO_ROOT / "cases" / "_template", mirror / "cases" / "_template")
         shutil.copytree(REPO_ROOT / "cases" / "_template_uk", mirror / "cases" / "_template_uk")
+        shutil.copytree(REPO_ROOT / "cases" / "_template_pl", mirror / "cases" / "_template_pl")
 
         # 3. init_case + hash_scan + evidence_catalog
         en_case = init_mod.init_case("sample-family", lang="en", title="Sample Family", no_git=True, repo_root=mirror)
         uk_case = init_mod.init_case("sample-uk", lang="uk", title="Зразкова родина", no_git=True, repo_root=mirror)
-        check("init_case (en + uk)", (en_case / "state" / "places.md").is_file() and (uk_case / "state" / "source_map.md").is_file())
+        pl_case = init_mod.init_case("sample-pl", lang="pl", title="Przykładowa rodzina", no_git=True, repo_root=mirror)
+        check(
+            "init_case (en + uk + pl)",
+            (en_case / "state" / "places.md").is_file()
+            and (uk_case / "state" / "source_map.md").is_file()
+            and (pl_case / "state" / "source_map.md").is_file(),
+        )
 
         scan_file = en_case / "scans" / "sample_scan.png"
         _make_sample_img(scan_file, size=(800, 520))
@@ -124,10 +131,11 @@ def run_self_test(strict_main: bool = False) -> int:
             and set(entry.keys()) == {"path", "provenance", "received_at", "sha256", "bytes", "role"},
         )
 
-        # 4. Build both starter template PDFs & audit them
+        # 4. Build all starter template PDFs & audit them
         for label, cdir, pdf_name in (
             ("template book EN", en_case, "Family_Chronicle_rev1.pdf"),
             ("template book UK", uk_case, "Родинна_хроніка_rev1.pdf"),
+            ("template book PL", pl_case, "Kronika_Rodzinna_rev1.pdf"),
         ):
             r = _run_py(cdir / "books" / "build_book_template.py")
             pdf_p = cdir / "exports" / pdf_name
@@ -313,20 +321,23 @@ def run_self_test(strict_main: bool = False) -> int:
         cat = build_evidence_catalog(en_case, out_dir=tmp / "ev_db")
         check("evidence catalog export", cat["summary"]["sources"] == 2 and (tmp / "ev_db" / "EVIDENCE_CATALOG.md").is_file())
 
-        # 7. Web atlas builds (EN auto-tree + DNA exclusion + explicit empty books_pdf + stale pruning + UK)
+        # 7. Web atlas builds (EN auto-tree + DNA exclusion + explicit empty books_pdf + stale pruning + UK + PL)
         (en_case / "exports" / "stale_draft.pdf").write_bytes(b"%PDF-1.4 stale")
         build_site(en_case)
         build_site(uk_case)
+        build_site(pl_case)
         en_html = (en_case / "web" / "index.html").read_text(encoding="utf-8")
         uk_html = (uk_case / "web" / "index.html").read_text(encoding="utf-8")
+        pl_html = (pl_case / "web" / "index.html").read_text(encoding="utf-8")
         check(
-            "web atlas builds + DNA & empty books_pdf isolation",
+            "web atlas builds (EN + UK + PL) + DNA & empty books_pdf isolation",
             "Clara Vance" in en_html
             and "Private DNA match list" not in en_html
             and not (en_case / "web" / "books" / "stale_draft.pdf").exists()
             and (en_case / "web" / "tree_explorer.js").is_file()
             and (en_case / "web" / "fonts" / "IBMPlexSans-Regular.ttf").is_file()
-            and 'lang="uk"' in uk_html,
+            and 'lang="uk"' in uk_html
+            and 'lang="pl"' in pl_html,
         )
 
         # 7b. Regression: childless collateral relative stays in true generation (not Gen I)
@@ -485,19 +496,22 @@ def run_self_test(strict_main: bool = False) -> int:
         (en_case / "web_config.json").write_text(json.dumps(en_wcfg, indent=2), encoding="utf-8")
         build_site(en_case, out_dir=tmp / "web_full")
         build_site(en_case, out_dir=tmp / "web_public", hide_living=True)
+        build_site(en_case, out_dir=tmp / "web_public_pl", lang="pl", hide_living=True)
         with PILImage.open(tmp / "web_full" / "assets" / "gal_gps1.jpg") as clean_im:
             exif_count = len(clean_im.getexif())
         full_html = (tmp / "web_full" / "index.html").read_text(encoding="utf-8")
         pub_html = (tmp / "web_public" / "index.html").read_text(encoding="utf-8")
+        pub_pl_html = (tmp / "web_public_pl" / "index.html").read_text(encoding="utf-8")
         ged_pub = tmp / "export_public.ged"
         export_gedcom(en_case, ged_pub, hide_living=True)
         ged_pub_txt = ged_pub.read_text(encoding="utf-8")
         check(
-            "family-first default visibility, EXIF strip & opt-in --hide-living",
+            "family-first default visibility, EXIF strip & opt-in --hide-living (EN + PL)",
             exif_count == 0
             and "Clara Vance" in full_html
             and "Clara Vance" not in pub_html
             and "Living Relative" in pub_html
+            and "Żyjący krewny" in pub_pl_html
             and "Clara" not in ged_pub_txt
             and "Living /Relative/" in ged_pub_txt,
         )
@@ -660,6 +674,7 @@ def run_self_test(strict_main: bool = False) -> int:
             and "Ioannes" in gn["by_script"].get("la", [])
             and "filius Petrus" in pt["latin_church_forms"]
             and d19["gregorian"] == "1896-10-26" and d19["offset_days"] == 12
+            and d19["dual_pl"] == "14 [26] października 1896"
             and d20["gregorian"] == "1910-03-14" and d20["offset_days"] == 13
             and len(triage["sheets"]) == 1 and Path(triage["sheets"][0]).is_file(),
         )
@@ -709,13 +724,14 @@ def run_self_test(strict_main: bool = False) -> int:
         rb_aud = audit_pdf(reg_book_pdf, min_fill=0.65, skip_pages={1}, skip_last=True)
         check("registry book helpers + plate_from_claim + map uncertainty halo", reg_book_pdf.is_file() and rb_aud["flagged_count"] == 0)
 
-        # Verify quick-book on GEDCOM + sample-family (EN & UK)
+        # Verify quick-book on GEDCOM + sample-family (EN, UK & PL)
         qb_ged = build_quick_book(ged_path, out_pdf=tmp / "qb_ged.pdf", lang="en")
         qb_en = build_quick_book(demo_dir, out_pdf=tmp / "qb_demo_en.pdf", lang="en") if demo_dir.is_dir() else {"flagged_count": 0, "pages": 3}
         qb_uk = build_quick_book(demo_dir, out_pdf=tmp / "qb_demo_uk.pdf", lang="uk") if demo_dir.is_dir() else {"flagged_count": 0, "pages": 3}
+        qb_pl = build_quick_book(demo_dir, out_pdf=tmp / "qb_demo_pl.pdf", lang="pl") if demo_dir.is_dir() else {"flagged_count": 0, "pages": 3}
         check(
-            "rodovid quick-book (GEDCOM + EN + UK, 0 audit flags)",
-            qb_ged["flagged_count"] == 0 and qb_en["flagged_count"] == 0 and qb_uk["flagged_count"] == 0,
+            "rodovid quick-book (GEDCOM + EN + UK + PL, 0 audit flags)",
+            qb_ged["flagged_count"] == 0 and qb_en["flagged_count"] == 0 and qb_uk["flagged_count"] == 0 and qb_pl["flagged_count"] == 0,
         )
 
         # Verify EN/UK traditional kinship titles (maternal uncle = вуйко, paternal cousin = стриєчний брат)
@@ -748,13 +764,15 @@ def run_self_test(strict_main: bool = False) -> int:
         k_vuyko = find_kinship_path(kin_case, "P0001", "P0005")
         k_stryi = find_kinship_path(kin_case, "P0001", "P0008")
         check(
-            "EN/UK kinship titles (вуйко, стриєчний брат) & weakest-link tracer",
+            "EN/UK/PL kinship titles (вуйко, Wuj, стриєчний/stryjeczny brat) & weakest-link tracer",
             k_vuyko["connected"]
             and k_vuyko["label"]["en"] == "Maternal uncle"
             and "Вуйко" in k_vuyko["label"]["uk"]
+            and "Wuj" in k_vuyko["label"]["pl"]
             and k_vuyko["weakest_link"]["status"] == "candidate"
             and k_stryi["connected"]
-            and "Стриєчний брат" in k_stryi["label"]["uk"],
+            and "Стриєчний брат" in k_stryi["label"]["uk"]
+            and "Brat stryjeczny" in k_stryi["label"]["pl"],
         )
 
     print(f"\nSELF-TEST SUMMARY: {len(failures)} failure(s).")

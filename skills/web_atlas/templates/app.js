@@ -4,11 +4,12 @@
   if (!D) return;
   const UI = D.ui || {};
   const t = (k) => (UI[k] !== undefined ? UI[k] : k);
+  const SLAVIC_PLURAL = new Set(["uk", "pl", "be", "ru", "sr", "hr", "bs"]);
   const tPlural = (n, baseKey) => {
     const abs = Math.abs(Number(n) || 0);
     const mod10 = abs % 10;
     const mod100 = abs % 100;
-    if (UI.lang === "uk") {
+    if (SLAVIC_PLURAL.has(UI.lang)) {
       if (mod10 === 1 && mod100 !== 11 && UI[baseKey + "_one"]) return UI[baseKey + "_one"];
       if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14) && UI[baseKey + "_few"]) return UI[baseKey + "_few"];
       return t(baseKey);

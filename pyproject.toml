@@ -22,10 +22,10 @@ rodovid = "engine.cli:main"
 include = ["engine*", "skills*"]
 
 [tool.setuptools.package-data]
-engine = ["fonts/*.ttf", "fonts/OFL.txt"]
-"skills.book_builder" = ["SKILL.md"]
+engine = ["fonts/*.ttf", "fonts/OFL.txt", "i18n/*.json"]
+"skills.book_builder" = ["SKILL.md", "i18n/*.json"]
 "skills.dna" = ["SKILL.md"]
-"skills.family_tree" = ["SKILL.md", "explorer/*"]
+"skills.family_tree" = ["SKILL.md", "explorer/*", "i18n/*.json", "i18n/kinship/*.json"]
 "skills.registry" = ["SKILL.md", "schemas/*.json"]
 "skills.research" = ["SKILL.md", "data/*.json"]
 "skills.web_atlas" = ["SKILL.md", "templates/*", "i18n/*.json"]

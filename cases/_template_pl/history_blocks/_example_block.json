@@ -1,0 +1,31 @@
+{
+  "id": "example_block",
+  "book": "main_book",
+  "target_chapter": "chapter_1",
+  "language": "pl",
+  "approved_by_user": false,
+  "kicker": "ROZDZIAŁ PIERWSZY · KONTEKST HISTORYCZNY",
+  "title": "Tytuł prologu historycznego",
+  "subtitle": "Region, lata. Krótki podtytuł",
+  "paragraphs": [
+    "Krótki akapit o kontekście regionalnym na podstawie rzetelnych źródeł, bez pustosłowia i surowych sygnatur archiwalnych."
+  ],
+  "myth_fact": {
+    "title": "MIT I FAKT",
+    "text": "Spokojne, udokumentowane sprostowanie popularnego mitu historycznego."
+  },
+  "meanwhile": {
+    "title": "TYMCZASEM NA ŚWIECIE · ROK",
+    "text": "Jedno lub dwa zweryfikowane wydarzenia ze świata z tego samego roku."
+  },
+  "image": {
+    "path": "history_assets/example_banner.jpg",
+    "banner_h_mm": 56,
+    "crop_y": 0.5,
+    "callouts": [],
+    "caption": "Podpis i źródło ilustracji (domena publiczna).",
+    "source": ""
+  },
+  "sources_footer": "Źródła: lista wiarygodnych opracowań.",
+  "sources": []
+}

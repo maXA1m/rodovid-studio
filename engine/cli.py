@@ -3,7 +3,7 @@
 rodovid-studio — Unified command-line interface.
 
 Commands:
-    rodovid init [<slug>] [--dir <path>] [--lang en|uk] [--title "..."]
+    rodovid init [<slug>] [--dir <path>] [--lang en|uk|pl] [--title "..."]
     rodovid validate <case_dir> [--hashes] [--json]
     rodovid hash-scan <case_dir> <scan_path> [--provenance "..."]
     rodovid evidence-catalog <case_dir> [--out ...] [--json]
@@ -15,7 +15,7 @@ Commands:
     rodovid name-variants <surname> [--given ...] [--patronymic ...] [--json]
     rodovid dates <YYYY-MM-DD> [--from julian|gregorian] [--json]
     rodovid scan-triage <input> --out <dir> [--crop-cols x0,x1] [--json]
-    rodovid quick-book <gedcom_or_case> [--lang en|uk] [--out ...] [--hide-living]
+    rodovid quick-book <gedcom_or_case> [--lang en|uk|pl] [--out ...] [--hide-living]
     rodovid audit-pdf <pdf_path...> [--min-fill 0.65] [--forbid ...] [--json]
     rodovid build-site <case_dir> [--lang ...] [--out ...] [--no-pdfs] [--hide-living]
     rodovid gedcom export|import ...
