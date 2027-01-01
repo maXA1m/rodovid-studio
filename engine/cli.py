@@ -3,11 +3,15 @@
 rodovid-studio — Unified command-line interface.
 
 Commands:
-    rodovid init <slug> [--lang en|uk] [--title "..."]
+    rodovid init [<slug>] [--dir <path>] [--lang en|uk] [--title "..."]
     rodovid validate <case_dir> [--hashes] [--json]
     rodovid hash-scan <case_dir> <scan_path> [--provenance "..."]
     rodovid evidence-catalog <case_dir> [--out ...] [--json]
-    rodovid build-site <case_dir> [--lang ...] [--out ...] [--no-pdfs]
+    rodovid patch <case_dir> <delta.json> [--auto-ids] [--dry-run] [--json]
+    rodovid lock claim|release|list <case_dir> ...
+    rodovid gaps <case_dir> [--json]
+    rodovid archives check|list ...
+    rodovid build-site <case_dir> [--lang ...] [--out ...] [--no-pdfs] [--hide-living]
     rodovid audit-pdf <pdf_path...> [--min-fill 0.65] [--forbid ...] [--json]
     rodovid gedcom export|import ...
     rodovid dna-cluster|dna-segments|dna-report ...
@@ -46,6 +50,14 @@ def main(argv: list[str] | None = None) -> int:
         from skills.registry.hash_scan import main as fn
     elif cmd == "evidence-catalog":
         from skills.registry.evidence_catalog import main as fn
+    elif cmd == "patch":
+        from skills.research.patch import main as fn
+    elif cmd == "lock":
+        from skills.research.locks import main as fn
+    elif cmd == "gaps":
+        from skills.research.gaps import main as fn
+    elif cmd == "archives":
+        from skills.research.archives import main as fn
     elif cmd == "build-site":
         from skills.web_atlas.build_site import main as fn
     elif cmd == "audit-pdf":

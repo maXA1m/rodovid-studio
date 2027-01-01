@@ -7,6 +7,8 @@ from collections import deque
 from pathlib import Path
 from typing import Any
 
+from engine.editions import mask_person, scrub_hidden_names
+
 ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
 
 
@@ -16,7 +18,7 @@ def _load_json(path: Path, default: Any) -> Any:
     return json.loads(path.read_text(encoding="utf-8-sig"))
 
 
-def _format_years(person: dict) -> str:
+def _format_years(person: dict, lang: str = "en") -> str:
     if person.get("years"):
         return str(person["years"])
     b = person.get("birth_year")
@@ -24,13 +26,18 @@ def _format_years(person: dict) -> str:
     if b and d:
         return f"{b}–{d}"
     if b:
-        return f"b. {b}"
+        return f"нар. {b}" if lang == "uk" else f"b. {b}"
     if d:
-        return f"d. {d}"
+        return f"пом. {d}" if lang == "uk" else f"d. {d}"
     return ""
 
 
-def derive_tree_from_registry(case_dir: Path, branch_title: str = "Registry Lineage") -> dict[str, Any]:
+def derive_tree_from_registry(
+    case_dir: Path,
+    branch_title: str = "Registry Lineage",
+    hide_living: bool = False,
+    lang: str = "en",
+) -> dict[str, Any]:
     """
     Build a web-atlas compatible `tree` dict from `data/people.json` and `data/links.json`.
     Uses cycle-safe signed BFS over parent_child (+1/-1) and spouses/siblings (0) links
@@ -44,7 +51,13 @@ def derive_tree_from_registry(case_dir: Path, branch_title: str = "Registry Line
     if not people_list:
         return {}
 
-    people = {p["id"]: p for p in people_list if isinstance(p, dict) and p.get("id")}
+    raw_people = {p["id"]: p for p in people_list if isinstance(p, dict) and p.get("id")}
+    people = {pid: mask_person(p, lang=lang, hide_living=hide_living) for pid, p in raw_people.items()}
+    hidden_names = [
+        raw_people[pid].get("display_name", "")
+        for pid, masked in people.items()
+        if masked.get("_redacted")
+    ]
     parents_of: dict[str, list[str]] = {pid: [] for pid in people}
     children_of: dict[str, list[str]] = {pid: [] for pid in people}
     spouses_of: dict[str, list[str]] = {pid: [] for pid in people}
@@ -141,13 +154,15 @@ def derive_tree_from_registry(case_dir: Path, branch_title: str = "Registry Line
         role = person.get("role") or (
             "Living" if person.get("living_status") == "living" else f"Generation {ROMAN[g] if g < len(ROMAN) else g + 1}"
         )
+        note_raw = person.get("notes") or ""
+        note_clean = scrub_hidden_names(note_raw, hidden_names, lang=lang) if hidden_names else note_raw
         node = {
             "id": pid,
             "name": person.get("display_name", pid),
             "role": role,
-            "years": _format_years(person),
+            "years": _format_years(person, lang=lang),
             "place": person.get("birth_place") or person.get("place") or "",
-            "note": person.get("notes") or "",
+            "note": note_clean,
             "hyp": is_hyp,
             "relations": {
                 "parents": [{"id": p, "name": people[p].get("display_name", p)} for p in parents_of[pid]],

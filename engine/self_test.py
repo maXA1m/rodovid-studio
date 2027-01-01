@@ -37,6 +37,7 @@ from skills.book_builder import audit_pdf
 from skills.dna import build_clusters, find_overlaps, load_segments_csv, render_markdown_pdf
 from skills.family_tree import derive_tree_from_registry, export_gedcom, import_gedcom
 from skills.registry import build_evidence_catalog, build_file_entry, validate_case
+from skills.research import analyze_gaps, apply_patch, check_archive, claim_lock, release_lock
 from skills.web_atlas import build_site
 
 
@@ -443,6 +444,188 @@ def run_self_test(strict_main: bool = False) -> int:
         leak_res = priv_mod.run_checks(repo_root=REPO_ROOT, extra_scan_paths=[str(leak_file)])
         leak_codes = {it["code"] for it in leak_res["issues"]}
         check("eval: privacy catches personal email & DNA kit ID", "personal_email" in leak_codes and "dna_kit_id" in leak_codes)
+
+        # 10. External private workspace init (--dir) + EXIF stripping + opt-in --hide-living
+        ext_case = init_mod.init_case(
+            "ext-family",
+            lang="uk",
+            title="Зовнішній архів",
+            no_git=True,
+            repo_root=mirror,
+            external_dir=tmp / "external_family_case",
+        )
+        check(
+            "external case init (--dir)",
+            (ext_case / ".gitignore").is_file()
+            and (ext_case / "AGENTS.md").is_file()
+            and (ext_case / "data" / "format.json").is_file(),
+        )
+
+        exif_src = en_case / "scans" / "gps_photo.jpg"
+        im_gps = PILImage.new("RGB", (600, 400), (220, 226, 232))
+        ex = im_gps.getexif()
+        ex[271] = "TestCamera"
+        ex[34853] = {2: (50.0, 27.0, 0.0)}
+        im_gps.save(exif_src, "JPEG", exif=ex)
+        en_wcfg = json.loads((en_case / "web_config.json").read_text(encoding="utf-8"))
+        en_wcfg["gallery"] = [{"id": "gps1", "path": "scans/gps_photo.jpg", "title": "Photo", "year": "1950"}]
+        (en_case / "web_config.json").write_text(json.dumps(en_wcfg, indent=2), encoding="utf-8")
+        build_site(en_case, out_dir=tmp / "web_full")
+        build_site(en_case, out_dir=tmp / "web_public", hide_living=True)
+        with PILImage.open(tmp / "web_full" / "assets" / "gal_gps1.jpg") as clean_im:
+            exif_count = len(clean_im.getexif())
+        full_html = (tmp / "web_full" / "index.html").read_text(encoding="utf-8")
+        pub_html = (tmp / "web_public" / "index.html").read_text(encoding="utf-8")
+        ged_pub = tmp / "export_public.ged"
+        export_gedcom(en_case, ged_pub, hide_living=True)
+        ged_pub_txt = ged_pub.read_text(encoding="utf-8")
+        check(
+            "family-first default visibility, EXIF strip & opt-in --hide-living",
+            exif_count == 0
+            and "Clara Vance" in full_html
+            and "Clara Vance" not in pub_html
+            and "Living Relative" in pub_html
+            and "Clara" not in ged_pub_txt
+            and "Living /Relative/" in ged_pub_txt,
+        )
+
+        # 11. Pillar 1 Multi-Agent Harness: task locks, atomic patch + rollback, independence_group, chronology, gaps, archives
+        lc1 = claim_lock(en_case, "L0001", owner="agent-a", note="checking metric book")
+        lc_busy = claim_lock(en_case, "L0001", owner="agent-b")
+        lr1 = release_lock(en_case, "L0001", owner="agent-a")
+        check("parallel subagent task locks", lc1["ok"] and (not lc_busy["ok"]) and lr1["ok"])
+
+        scan_reg = en_case / "scans" / "metric_1895.png"
+        _make_sample_img(scan_reg, size=(900, 600), color=(244, 240, 232))
+        f_entry = build_file_entry(en_case, scan_reg, provenance="TsDIAK demo")
+        delta_ok = {
+            "add_people": [
+                {"temp_id": "$gf", "display_name": "Edward Vance", "living_status": "deceased", "sex": "M", "birth_year": 1925, "death_year": 1995, "birth_place": "Lviv"},
+            ],
+            "add_sources": [
+                {
+                    "temp_id": "$s_orig",
+                    "title": "Parish Birth Register 1925",
+                    "kind": "original_record",
+                    "provenance": "TsDIAL demo",
+                    "locator": "f. 201, op. 4a, spr. 10",
+                    "independence_group": "IG_1925_BIRTH",
+                    "files": [f_entry],
+                }
+            ],
+            "add_claims": [
+                {
+                    "temp_id": "$c_orig",
+                    "source_id": "$s_orig",
+                    "subject_person_ids": ["$gf", "P0002"],
+                    "text_as_written": "Arthur, son of Edward Vance, born 1955.",
+                    "statement_kind": "source_statement",
+                    "normalized_statement": "Edward Vance is father of Arthur Vance.",
+                    "locator": "Entry 12",
+                    "locator_bbox": [0.08, 0.30, 0.92, 0.46],
+                    "reading_confidence": {"level": "high", "reason": "Clear handwriting."},
+                }
+            ],
+            "add_links": [
+                {
+                    "temp_id": "$l_cand",
+                    "kind": "parent_child",
+                    "person_ids": ["$gf", "P0002"],
+                    "roles": {"parent": "$gf", "child": "P0002"},
+                    "status": "candidate",
+                    "relationship_nature": "biological",
+                    "claim_ids": ["$c_orig"],
+                    "identity_confidence": {"level": "medium", "reason": "Awaiting marriage entry."},
+                    "relationship_confidence": {"level": "medium", "reason": "Single entry."},
+                    "revisit_if": "Check 1950 marriage register.",
+                    "assessed_by": "agent-a",
+                    "assessed_at": "2026-01-01",
+                }
+            ],
+        }
+        pr_dry = apply_patch(en_case, delta_ok, auto_ids=True, dry_run=True)
+        pr_ok = apply_patch(en_case, delta_ok, auto_ids=True, dry_run=False)
+        before_people = (en_case / "data" / "people.json").read_text(encoding="utf-8")
+        pr_bad = apply_patch(
+            en_case,
+            {
+                "add_people": [{"temp_id": "$badp", "display_name": "Impossible", "living_status": "deceased", "birth_year": 2005, "death_year": 1990}],
+                "add_links": [{
+                    "kind": "parent_child",
+                    "person_ids": ["$badp", "P0002"],
+                    "roles": {"parent": "$badp", "child": "P0002"},
+                    "status": "candidate",
+                    "claim_ids": [],
+                    "identity_confidence": {"level": "low", "reason": "bad"},
+                    "relationship_confidence": {"level": "low", "reason": "bad"},
+                    "assessed_by": "test",
+                    "assessed_at": "2026-01-01",
+                }],
+            },
+            auto_ids=True,
+            dry_run=False,
+        )
+        after_people = (en_case / "data" / "people.json").read_text(encoding="utf-8")
+        bad_patch_codes = {it["code"] for it in pr_bad["validation"]["issues"]}
+        check(
+            "atomic rodovid patch + temp_id resolution + chronology rollback",
+            pr_dry["ok"]
+            and (not pr_dry["applied"])
+            and pr_ok["ok"]
+            and pr_ok["applied"]
+            and "$gf" in pr_ok["id_map"]
+            and (not pr_bad["ok"])
+            and before_people == after_people
+            and "impossible_lifespan" in bad_patch_codes
+            and "impossible_parent_age" in bad_patch_codes,
+        )
+
+        ig_case = init_mod.init_case("ig-eval", lang="en", no_git=True, repo_root=mirror)
+        (ig_case / "data" / "people.json").write_text(
+            json.dumps([
+                {"id": "P0001", "display_name": "Child A", "living_status": "deceased", "birth_year": 1900},
+                {"id": "P0002", "display_name": "Parent A", "living_status": "deceased", "birth_year": 1872},
+            ]),
+            encoding="utf-8",
+        )
+        (ig_case / "data" / "sources.json").write_text(
+            json.dumps([
+                {"id": "S0001", "title": "Original Parish Entry", "kind": "original_record", "provenance": "Archive", "locator": "p.1", "independence_group": "IG_SAME"},
+                {"id": "S0002", "title": "Online Index Mirror", "kind": "derivative_index", "provenance": "Index", "locator": "row 1", "independence_group": "IG_SAME"},
+            ]),
+            encoding="utf-8",
+        )
+        (ig_case / "data" / "claims.json").write_text(
+            json.dumps([
+                {"id": "C0001", "source_id": "S0001", "subject_person_ids": ["P0001", "P0002"], "text_as_written": "a", "statement_kind": "source_statement", "normalized_statement": "a", "locator": "1", "reading_confidence": {"level": "high", "reason": "ok"}},
+                {"id": "C0002", "source_id": "S0002", "subject_person_ids": ["P0001", "P0002"], "text_as_written": "a", "statement_kind": "source_statement", "normalized_statement": "a", "locator": "1", "reading_confidence": {"level": "high", "reason": "ok"}},
+            ]),
+            encoding="utf-8",
+        )
+        (ig_case / "data" / "links.json").write_text(
+            json.dumps([
+                {
+                    "id": "L0001", "kind": "parent_child", "person_ids": ["P0002", "P0001"],
+                    "roles": {"parent": "P0002", "child": "P0001"}, "status": "supported",
+                    "claim_ids": ["C0001", "C0002"],
+                    "identity_confidence": {"level": "high", "reason": "ok"},
+                    "relationship_confidence": {"level": "high", "reason": "ok"},
+                    "basis": "ok", "conflicts": [], "alternative_search_scope": "ok",
+                    "revisit_if": "ok", "assessed_by": "test", "assessed_at": "2026-01-01",
+                }
+            ]),
+            encoding="utf-8",
+        )
+        ig_val = validate_case(ig_case)
+        ig_codes = {it["code"] for it in ig_val["issues"]}
+        gap_res = analyze_gaps(en_case)
+        arch_fs = check_archive("https://www.familysearch.org/search")
+        check(
+            "independence_group warning, gaps blast-radius & archive pacing",
+            "single_independence_group" in ig_codes
+            and gap_res["summary"]["unproven_links"] >= 1
+            and arch_fs["access_mode"] == "browser_session",
+        )
 
     print(f"\nSELF-TEST SUMMARY: {len(failures)} failure(s).")
     return 1 if failures else 0

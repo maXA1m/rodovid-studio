@@ -24,7 +24,8 @@
         "birth_year": { "type": ["integer", "string", "null"] },
         "death_year": { "type": ["integer", "string", "null"] },
         "birth_place": { "type": "string" },
-        "notes": { "type": "string" }
+        "notes": { "type": "string" },
+        "public_consent": { "type": "boolean" }
       }
     },
     "local_file": {
@@ -50,6 +51,7 @@
         "kind": { "type": "string", "minLength": 1 },
         "provenance": { "type": "string", "minLength": 1 },
         "locator": { "type": "string", "minLength": 1 },
+        "independence_group": { "type": "string", "minLength": 1 },
         "url": { "type": "string" },
         "files": { "type": "array", "items": { "$ref": "#/$defs/local_file" } }
       }
@@ -69,6 +71,12 @@
         "statement_kind": { "type": "string", "enum": ["source_statement", "inference"] },
         "normalized_statement": { "type": "string", "minLength": 1 },
         "locator": { "type": "string", "minLength": 1 },
+        "locator_bbox": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": { "type": "number", "minimum": 0.0, "maximum": 1.0 }
+        },
         "reading_confidence": { "$ref": "#/$defs/confidence" }
       }
     },
