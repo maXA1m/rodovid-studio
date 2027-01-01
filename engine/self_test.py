@@ -37,7 +37,19 @@ from skills.book_builder import audit_pdf
 from skills.dna import build_clusters, find_overlaps, load_segments_csv, render_markdown_pdf
 from skills.family_tree import derive_tree_from_registry, export_gedcom, import_gedcom
 from skills.registry import build_evidence_catalog, build_file_entry, validate_case
-from skills.research import analyze_gaps, apply_patch, check_archive, claim_lock, release_lock
+from skills.research import (
+    analyze_gaps,
+    apply_patch,
+    build_triage_strips,
+    check_archive,
+    claim_lock,
+    convert_date,
+    generate_patronymic_variants,
+    generate_surname_variants,
+    lookup_given_name,
+    release_lock,
+    resolve_jurisdiction,
+)
 from skills.web_atlas import build_site
 
 
@@ -625,6 +637,29 @@ def run_self_test(strict_main: bool = False) -> int:
             "single_independence_group" in ig_codes
             and gap_res["summary"]["unproven_links"] >= 1
             and arch_fs["access_mode"] == "browser_session",
+        )
+
+        # 12. Pillar 2 Flagship Ukraine / CEE & Diaspora Pack + scan-triage
+        j_pod = resolve_jurisdiction("Podolia", year=1895, confession="Orthodox")
+        j_gal = resolve_jurisdiction("Lviv", year=1902, confession="Greek-Catholic")
+        j_dia = resolve_jurisdiction("Winnipeg", year=1912)
+        nv = generate_surname_variants("Ковальський")
+        gn = lookup_given_name("Іван")
+        pt = generate_patronymic_variants("Петро")
+        d19 = convert_date("1896-10-14", "julian")
+        d20 = convert_date("1910-03-01", "julian")
+        triage = build_triage_strips(scan_reg, tmp / "triage_out", crop_cols=(0.05, 0.50))
+        check(
+            "Ukraine/CEE pack (jurisdiction, name-variants, Julian/Gregorian, scan-triage)",
+            bool(j_pod["matches"])
+            and bool(j_gal["matches"])
+            and bool(j_dia["matches"])
+            and "Kowalski" in nv["polish"]
+            and "Ioannes" in gn["by_script"].get("la", [])
+            and "filius Petrus" in pt["latin_church_forms"]
+            and d19["gregorian"] == "1896-10-26" and d19["offset_days"] == 12
+            and d20["gregorian"] == "1910-03-14" and d20["offset_days"] == 13
+            and len(triage["sheets"]) == 1 and Path(triage["sheets"][0]).is_file(),
         )
 
     print(f"\nSELF-TEST SUMMARY: {len(failures)} failure(s).")

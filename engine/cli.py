@@ -11,6 +11,10 @@ Commands:
     rodovid lock claim|release|list <case_dir> ...
     rodovid gaps <case_dir> [--json]
     rodovid archives check|list ...
+    rodovid jurisdiction --region <place> [--year YYYY] [--confession ...] [--json]
+    rodovid name-variants <surname> [--given ...] [--patronymic ...] [--json]
+    rodovid dates <YYYY-MM-DD> [--from julian|gregorian] [--json]
+    rodovid scan-triage <input> --out <dir> [--crop-cols x0,x1] [--json]
     rodovid build-site <case_dir> [--lang ...] [--out ...] [--no-pdfs] [--hide-living]
     rodovid audit-pdf <pdf_path...> [--min-fill 0.65] [--forbid ...] [--json]
     rodovid gedcom export|import ...
@@ -58,6 +62,14 @@ def main(argv: list[str] | None = None) -> int:
         from skills.research.gaps import main as fn
     elif cmd == "archives":
         from skills.research.archives import main as fn
+    elif cmd == "jurisdiction":
+        from skills.research.cee_archives import main as fn
+    elif cmd == "name-variants":
+        from skills.research.name_variants import main as fn
+    elif cmd == "dates":
+        from skills.research.dates import main as fn
+    elif cmd == "scan-triage":
+        from skills.research.paleography import main as fn
     elif cmd == "build-site":
         from skills.web_atlas.build_site import main as fn
     elif cmd == "audit-pdf":
