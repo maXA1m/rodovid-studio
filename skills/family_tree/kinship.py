@@ -14,6 +14,7 @@ from typing import Any
 
 from engine.constants import (
     DATA_DIR_NAME,
+    LINK_IDENTITY,
     LINK_PARENT_CHILD,
     LINK_SIBLINGS,
     LINK_SPOUSES,
@@ -86,7 +87,11 @@ def _describe_for_locale(
 
     target = people.get(steps[-1]["to"], {})
     t_sex = _sex(target)
-    dirs = [s["dir"] for s in steps]
+    # Strip zero-generation identity equivalence hops before classifying relationship direction
+    eff_steps = [s for s in steps if s["dir"] != "identity"]
+    if not eff_steps:
+        return str(terms["same_person"])
+    dirs = [s["dir"] for s in eff_steps]
 
     # Direct spousal link
     if dirs == ["spouse"]:
@@ -120,7 +125,7 @@ def _describe_for_locale(
             if eff_up == 1 and eff_down == 1:
                 return terms["brother"] if t_sex == "M" else (terms["sister"] if t_sex == "F" else terms["sibling"])
 
-            first_parent = people.get(steps[0]["to"], {}) if steps[0]["dir"] == "up" else {}
+            first_parent = people.get(eff_steps[0]["to"], {}) if eff_steps[0]["dir"] == "up" else {}
             side = _sex(first_parent)
 
             # Uncle / Aunt (up=2, down=1)
@@ -182,7 +187,7 @@ def _describe_for_locale(
 
     # Common in-law patterns
     if dirs == ["spouse", "up"]:
-        sp_sex = _sex(people.get(steps[0]["to"], {}))
+        sp_sex = _sex(people.get(eff_steps[0]["to"], {}))
         if t_sex == "M":
             return terms["father_in_law_h"] if sp_sex == "M" else (terms["father_in_law_w"] if sp_sex == "F" else terms["father_in_law"])
         if t_sex == "F":
@@ -250,6 +255,11 @@ def find_kinship_path(case_dir: Path, from_id: str, to_id: str) -> dict[str, Any
                 for j in range(i + 1, len(pids)):
                     adj[pids[i]].append({"to": pids[j], "dir": "sibling", "link_id": lid, "status": status})
                     adj[pids[j]].append({"to": pids[i], "dir": "sibling", "link_id": lid, "status": status})
+        elif kind == LINK_IDENTITY:
+            pids = [p for p in lnk.get("person_ids", []) if p in people]
+            if len(pids) == 2 and pids[0] != pids[1]:
+                adj[pids[0]].append({"to": pids[1], "dir": "identity", "link_id": lid, "status": status})
+                adj[pids[1]].append({"to": pids[0], "dir": "identity", "link_id": lid, "status": status})
 
     visited = {from_id}
     parent_step: dict[str, tuple[str, dict[str, Any]]] = {}
@@ -346,6 +356,10 @@ def export_kinship_graph(
             for i in range(len(pids)):
                 for j in range(i + 1, len(pids)):
                     edges.append({"a": pids[i], "b": pids[j], "dir": "sibling", "id": lid, "status": status})
+        elif kind == LINK_IDENTITY:
+            pids = [p for p in lnk.get("person_ids", []) if p in nodes]
+            if len(pids) == 2 and pids[0] != pids[1]:
+                edges.append({"a": pids[0], "b": pids[1], "dir": "identity", "id": lid, "status": status})
     return {
         "nodes": nodes,
         "edges": edges,

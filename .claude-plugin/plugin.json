@@ -1,0 +1,13 @@
+{
+  "name": "rodovid-studio",
+  "version": "1.1.0",
+  "description": "AI-first, privacy-first genealogy studio: parallel archival research, evidence registries, printable A4 family chronicles, offline web atlases, and isolated DNA workflows.",
+  "author": {
+    "name": "Max Mironenko",
+    "url": "https://github.com/maXA1m"
+  },
+  "homepage": "https://github.com/maXA1m/rodovid-studio",
+  "repository": "https://github.com/maXA1m/rodovid-studio",
+  "license": "MIT",
+  "skills": "./skills"
+}

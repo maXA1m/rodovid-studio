@@ -1,0 +1,23 @@
+---
+description: Core workflow, skills routing, evidence rules, and privacy boundaries for rodovid-studio genealogy projects.
+alwaysApply: true
+---
+
+# rodovid-studio Cursor Rules
+
+Read `AGENTS.md` before starting any genealogy, archival research, book-building, web-atlas, or DNA task.
+
+## Skills Routing
+Load the matching `SKILL.md` for your domain before running tools or editing files:
+- Research, multi-agent locks/patching, regional archives & dates: `skills/research/SKILL.md`
+- Registry schema, validation & SHA-256 scan hashing: `skills/registry/SKILL.md`
+- Printable A4 PDF books, quick-book & mandatory `audit-pdf`: `skills/book_builder/SKILL.md`
+- Family trees, kinship path & GEDCOM bridge: `skills/family_tree/SKILL.md`
+- Offline static web atlas & JSON i18n: `skills/web_atlas/SKILL.md`
+- Isolated DNA workflows: `skills/dna/SKILL.md`
+
+## Mandatory Guardrails
+- **Privacy & branch isolation:** Never put real family names, emails, local home paths, scans, or DNA kit IDs into `engine/`, `skills/`, `cases/_template*`, or `examples/`. Keep personal work in an external `--dir` workspace or strictly local `personal/*` branch.
+- **Evidence first:** Separate Source (`S`), Claim (`C`), and Link (`L`). Use qualitative confidence (`high`, `medium`, `low`, `undetermined`) with a reason—never percentages. Commit multi-agent edits via `rodovid patch <case_dir> delta.json --auto-ids`.
+- **Mandatory PDF QA:** Always run `rodovid audit-pdf` after building any PDF monograph.
+- **Access controls:** Never bypass logins or CAPTCHAs; always let the user complete them in a visible browser tab.

@@ -47,6 +47,7 @@ dna/raw/
 dna/*raw*.txt
 dna/*raw*.csv
 state/locks.json
+state/locks.lock
 data/.patch.lock
 *.pdf
 .env

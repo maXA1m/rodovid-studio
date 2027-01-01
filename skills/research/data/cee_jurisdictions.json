@@ -115,6 +115,7 @@
       {"name": "Szukaj w Archiwach (Polish State Archives — Przemyśl, Rzeszów, AGAD)", "archive_id": "szukaj_w_archiwach"},
       {"name": "Geneteka — Galicia / Lwów / Stanisławów / Tarnopol parish indexes", "archive_id": "geneteka"},
       {"name": "ANNO / Austrian National Library (WWI Verlustlisten & Galician press)", "archive_id": "anno_onb"},
+      {"name": "Libraria.ua (Ukrainian & Galician interwar historical press archive)", "archive_id": "libraria_ua"},
       {"name": "FamilySearch Ukraine & Poland (Galician microfilms)", "archive_id": "familysearch"}
     ]
   },
@@ -188,14 +189,15 @@
   {
     "id": "ua_ww1_military",
     "region": "WWI Military Service (Imperial Russian & Austro-Hungarian Armies)",
-    "aliases": ["ww1", "wwi", "first world war", "перша світова", "gwar", "verlustlisten", "imperial army"],
+    "aliases": ["ww1", "wwi", "first world war", "перша світова", "svrt", "verlustlisten", "imperial army"],
     "polity": "Russian Empire & Austro-Hungarian Empire",
     "years": [1914, 1918],
     "calendar": "Julian (Imperial Russian) / Gregorian (Austro-Hungarian)",
     "record_languages": ["Pre-1918 Russian Cyrillic", "German / Hungarian / Polish"],
-    "record_types": ["WWI casualty & hospital cards", "Prisoner-of-war lists", "Austro-Hungarian Verlustlisten"],
+    "record_types": ["WWI casualty & hospital lists (Imennye spiski)", "Prisoner-of-war lists", "Austro-Hungarian Verlustlisten"],
     "custodians": [
-      {"name": "GWAR (WWI Imperial Russian casualty, hospital & POW cards)", "archive_id": "gwar_ww1"},
+      {"name": "SVRT WWI Database (1914.svrt.ru — 1.33M Imperial Russian casualty lists)", "archive_id": "svrt_ww1"},
+      {"name": "Familio (Indexed WWI military & regional gazetteer pointers)", "archive_id": "familio_org"},
       {"name": "ANNO / Austrian National Library (Austro-Hungarian Verlustlisten)", "archive_id": "anno_onb"}
     ]
   },

@@ -650,13 +650,17 @@ def run_self_test(strict_main: bool = False) -> int:
         arch_fs = check_archive("https://www.familysearch.org/search")
         arch_pn = check_archive("https://pamyat-naroda.ru/heroes/")
         arch_duck = check_archive("https://inspector.duckarchive.com/en")
+        arch_svrt = check_archive("https://1914.svrt.ru/")
+        arch_gwar = check_archive("https://gwar.mil.ru/")
         check(
-            "independence_group warning, gaps blast-radius & archive pacing (incl. Pamyat Naroda & DuckArchive)",
+            "independence_group warning, gaps blast-radius & archive pacing (Pamyat Naroda, DuckArchive, SVRT; no untrusted GWAR)",
             "single_independence_group" in ig_codes
             and gap_res["summary"]["unproven_links"] >= 1
             and arch_fs["access_mode"] == "browser_session"
             and arch_pn["known"] and arch_pn["id"] == "pamyat_naroda"
-            and arch_duck["known"] and arch_duck["id"] == "duckarchive_inspector",
+            and arch_duck["known"] and arch_duck["id"] == "duckarchive_inspector"
+            and arch_svrt["known"] and arch_svrt["id"] == "svrt_ww1"
+            and (not arch_gwar["known"]),
         )
 
         # 12. Pillar 2 Flagship Ukraine / CEE & Diaspora Pack + scan-triage
@@ -750,6 +754,8 @@ def run_self_test(strict_main: bool = False) -> int:
                 {"id": "P0006", "display_name": "Paternal Grandfather", "living_status": "deceased", "sex": "M"},
                 {"id": "P0007", "display_name": "Paternal Uncle", "living_status": "living", "sex": "M"},
                 {"id": "P0008", "display_name": "Paternal Cousin", "living_status": "living", "sex": "M"},
+                {"id": "P0009", "display_name": "Maternal Grandfather Alt Record", "living_status": "deceased", "sex": "M"},
+                {"id": "P0010", "display_name": "Maternal Great-Grandfather", "living_status": "deceased", "sex": "M"},
             ]),
             encoding="utf-8",
         )
@@ -762,13 +768,16 @@ def run_self_test(strict_main: bool = False) -> int:
                 {"id": "L0005", "kind": "parent_child", "person_ids": ["P0006", "P0003"], "roles": {"parent": "P0006", "child": "P0003"}, "status": "supported"},
                 {"id": "L0006", "kind": "parent_child", "person_ids": ["P0006", "P0007"], "roles": {"parent": "P0006", "child": "P0007"}, "status": "supported"},
                 {"id": "L0007", "kind": "parent_child", "person_ids": ["P0007", "P0008"], "roles": {"parent": "P0007", "child": "P0008"}, "status": "supported"},
+                {"id": "L0008", "kind": "identity", "person_ids": ["P0004", "P0009"], "roles": {"target": "P0004"}, "status": "candidate"},
+                {"id": "L0009", "kind": "parent_child", "person_ids": ["P0010", "P0009"], "roles": {"parent": "P0010", "child": "P0009"}, "status": "supported"},
             ]),
             encoding="utf-8",
         )
         k_vuyko = find_kinship_path(kin_case, "P0001", "P0005")
         k_stryi = find_kinship_path(kin_case, "P0001", "P0008")
+        k_ident = find_kinship_path(kin_case, "P0001", "P0010")
         check(
-            "EN/UK/PL kinship titles (вуйко, Wuj, стриєчний/stryjeczny brat) & weakest-link tracer",
+            "EN/UK/PL kinship titles (вуйко, Wuj, стриєчний/stryjeczny brat), identity bridge & weakest-link tracer",
             k_vuyko["connected"]
             and k_vuyko["label"]["en"] == "Maternal uncle"
             and "Вуйко" in k_vuyko["label"]["uk"]
@@ -776,7 +785,12 @@ def run_self_test(strict_main: bool = False) -> int:
             and k_vuyko["weakest_link"]["status"] == "candidate"
             and k_stryi["connected"]
             and "Стриєчний брат" in k_stryi["label"]["uk"]
-            and "Brat stryjeczny" in k_stryi["label"]["pl"],
+            and "Brat stryjeczny" in k_stryi["label"]["pl"]
+            and k_ident["connected"]
+            and k_ident["label"]["en"] == "Great-grandfather"
+            and k_ident["label"]["uk"] == "Прадід"
+            and k_ident["weakest_link"]["link_id"] == "L0008"
+            and k_ident["weakest_link"]["status"] == "candidate",
         )
 
     print(f"\nSELF-TEST SUMMARY: {len(failures)} failure(s).")

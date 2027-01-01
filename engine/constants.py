@@ -28,6 +28,7 @@ LINK_STATUS_RANK: dict[str, int] = {
 LINK_PARENT_CHILD = "parent_child"
 LINK_SPOUSES = "spouses"
 LINK_SIBLINGS = "siblings"
+LINK_IDENTITY = "identity"
 
 # Living status taxonomy
 LIVING_STATUS_LIVING = "living"

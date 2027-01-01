@@ -42,7 +42,9 @@ window.RodovidTreeExplorer = (function () {
     if (!steps.length) return T.same_person || "Same person";
     const target = nodes[steps[steps.length - 1].to] || {};
     const sex = (target.sex || "").toUpperCase();
-    const dirs = steps.map((s) => s.dir);
+    const effSteps = steps.filter((s) => s.dir !== "identity");
+    if (!effSteps.length) return T.same_person || "Same person";
+    const dirs = effSteps.map((s) => s.dir);
 
     if (dirs.length === 1 && dirs[0] === "spouse") {
       return sex === "M" ? (T.husband || "Husband") : sex === "F" ? (T.wife || "Wife") : (T.spouse || "Spouse");
@@ -80,7 +82,7 @@ window.RodovidTreeExplorer = (function () {
         if (up === 1 && down === 1) {
           return sex === "M" ? T.brother : sex === "F" ? T.sister : T.sibling;
         }
-        const firstPar = steps[0].dir === "up" ? (nodes[steps[0].to] || {}) : {};
+        const firstPar = effSteps[0].dir === "up" ? (nodes[effSteps[0].to] || {}) : {};
         const side = (firstPar.sex || "").toUpperCase();
 
         if (up === 2 && down === 1) {
@@ -120,7 +122,7 @@ window.RodovidTreeExplorer = (function () {
 
     const key = dirs.join(",");
     if (key === "spouse,up") {
-      const spSex = ((nodes[steps[0].to] || {}).sex || "").toUpperCase();
+      const spSex = ((nodes[effSteps[0].to] || {}).sex || "").toUpperCase();
       if (sex === "M") return spSex === "M" ? T.father_in_law_h : spSex === "F" ? T.father_in_law_w : T.father_in_law;
       if (sex === "F") return spSex === "M" ? T.mother_in_law_h : spSex === "F" ? T.mother_in_law_w : T.mother_in_law;
       return T.parent_in_law;
@@ -258,9 +260,10 @@ window.RodovidTreeExplorer = (function () {
       }
 
       const kinNodes = kinship.nodes || {};
-      const otherIds = Object.keys(kinNodes).filter((id) => id !== node.id);
-      if (kinNodes[node.id] && otherIds.length) {
-        if (compareNodeId === node.id || (compareNodeId && !kinNodes[compareNodeId])) compareNodeId = "";
+      const kinId = node.person_id || node.id;
+      const otherIds = Object.keys(kinNodes).filter((id) => id !== kinId);
+      if (kinNodes[kinId] && otherIds.length) {
+        if (compareNodeId === kinId || (compareNodeId && !kinNodes[compareNodeId])) compareNodeId = "";
         const kinWrap = el("div", "inspector-kinship");
         const lbl = el("label", "inspector-rel-label", t("tree_kinship_label"));
         lbl.setAttribute("for", "tree-kinship-select");
@@ -287,7 +290,7 @@ window.RodovidTreeExplorer = (function () {
           outBox.innerHTML = "";
           if (!compareNodeId) { outBox.hidden = true; return; }
           outBox.hidden = false;
-          const res = findPath(kinship, node.id, compareNodeId);
+          const res = findPath(kinship, kinId, compareNodeId);
           if (!res) {
             outBox.appendChild(el("div", "kinship-meta", t("tree_kinship_none")));
             return;

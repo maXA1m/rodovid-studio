@@ -8,6 +8,7 @@ before pushing `main`.
 """
 import argparse
 import stat
+import subprocess
 import sys
 from pathlib import Path
 
@@ -91,6 +92,19 @@ exit 0
 
 def install_hook(repo_root: Path = REPO_ROOT, force: bool = False) -> Path:
     hooks_dir = repo_root / ".git" / "hooks"
+    if not hooks_dir.is_dir():
+        proc = subprocess.run(
+            ["git", "rev-parse", "--git-common-dir"],
+            cwd=str(repo_root),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if proc.returncode == 0 and proc.stdout.strip():
+            common_dir = Path(proc.stdout.strip())
+            if not common_dir.is_absolute():
+                common_dir = (repo_root / common_dir).resolve()
+            hooks_dir = common_dir / "hooks"
     if not hooks_dir.is_dir():
         raise RuntimeError(f"Git hooks directory not found: {hooks_dir}")
     hook_path = hooks_dir / "pre-push"
