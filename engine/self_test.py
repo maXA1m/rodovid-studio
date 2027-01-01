@@ -648,11 +648,15 @@ def run_self_test(strict_main: bool = False) -> int:
         ig_codes = {it["code"] for it in ig_val["issues"]}
         gap_res = analyze_gaps(en_case)
         arch_fs = check_archive("https://www.familysearch.org/search")
+        arch_pn = check_archive("https://pamyat-naroda.ru/heroes/")
+        arch_duck = check_archive("https://inspector.duckarchive.com/en")
         check(
-            "independence_group warning, gaps blast-radius & archive pacing",
+            "independence_group warning, gaps blast-radius & archive pacing (incl. Pamyat Naroda & DuckArchive)",
             "single_independence_group" in ig_codes
             and gap_res["summary"]["unproven_links"] >= 1
-            and arch_fs["access_mode"] == "browser_session",
+            and arch_fs["access_mode"] == "browser_session"
+            and arch_pn["known"] and arch_pn["id"] == "pamyat_naroda"
+            and arch_duck["known"] and arch_duck["id"] == "duckarchive_inspector",
         )
 
         # 12. Pillar 2 Flagship Ukraine / CEE & Diaspora Pack + scan-triage

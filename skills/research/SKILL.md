@@ -32,13 +32,21 @@ Never let multiple subagents hand-edit monolithic `data/*.json` files simultaneo
 4. **Triage dense unindexed scans:** `rodovid scan-triage <scan_or_pdf> --out <dir> --crop-cols 0.05,0.48` produces numbered column strips with normalized `0.0..1.0` rulers so agents locate surnames rapidly and capture `locator_bbox: [x0, y0, x1, y1]` on claims.
 5. **Commit findings atomically:** `rodovid patch <case_dir> delta.json --auto-ids` allocates collision-free `P/S/C/L/SEARCH` IDs, resolves `$temp_id` references, validates the entire staged registry via `validator.py`, and rolls back completely if any error occurs.
 
-## 3. Flagship Ukraine / Central-Eastern European & Diaspora Pack
-Core `rodovid-studio` works globally for any family; for Ukrainian, Galician, Polish, Imperial, Austro-Hungarian, WWII/DP, or Americas diaspora research, use these deterministic helpers:
+## 3. Flagship Ukraine / Poland / Post-USSR & Diaspora Pack
+Core `rodovid-studio` works globally for any family; for Ukrainian, Galician, Polish, Imperial, Austro-Hungarian, WWII/Post-USSR (`Pamyat Naroda`, `DuckArchive Inspector`, `PRA.in.ua`, `Ridni.org`, `Open List`, `Yandex Archives`, `Familio`, `VGD`), or Americas diaspora research, use these deterministic helpers:
 - **Historical jurisdiction -> modern digital custodian:**
   ```bash
   rodovid jurisdiction --region "Podolia" --year 1895 --confession Orthodox
   rodovid jurisdiction --region "Eastern Galicia" --year 1902 --confession Greek-Catholic
+  rodovid jurisdiction --region "Kraków" --year 1895
+  rodovid jurisdiction --region "WW2" --year 1943
   rodovid jurisdiction --region "Winnipeg" --year 1912
+  ```
+- **Archive access & pacing checks** (includes `pamyat-naroda.ru`, `inspector.duckarchive.com`, `szukajwarchiwach.gov.pl`, `geneteka.genealodzy.pl`, `e-resource.tsdavo.gov.ua`, `familysearch.org`, `arolsen-archives.org`, etc.):
+  ```bash
+  rodovid archives check https://pamyat-naroda.ru
+  rodovid archives check https://inspector.duckarchive.com/en
+  rodovid archives list --region post_ussr
   ```
 - **Cross-script surname, given-name & patronymic matrix** (modern Ukrainian, pre-1918 Cyrillic, KMU Romanization, Polish, German/Austrian, Latin church registers, diaspora phonetic spellings):
   ```bash

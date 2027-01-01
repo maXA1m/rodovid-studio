@@ -5,9 +5,9 @@ Use GitHub's private vulnerability reporting (the repository's **Security** tab,
 
 ## Family data stays private
 `rodovid-studio` is built so that personal research never reaches the public branch:
-- `main` contains only the engine, the templates, and documentation.
-- `.gitignore` on `main` ignores every `cases/*` folder except `cases/_template/` and `cases/_template_uk/`.
-- Real family work belongs on a `personal/<slug>` branch. Never push it to a public remote, and never fork this repository publicly with family data inside. If you created your own **private** template copy and want to back up `personal/*` there, opt that remote in explicitly with `git config rodovid.privateRemote origin`.
-- Scans, raw DNA genotype exports, PDFs, and generated sites are gitignored; store heavy files in private cloud storage and verify scans with the `SHA-256` values in `data/sources.json`.
+- `main` contains only the engine, the empty starter templates, and documentation.
+- `.gitignore` on `main` ignores every `cases/*` folder except `cases/_template/`, `cases/_template_uk/`, and `cases/_template_pl/`.
+- Keep personal family work either in a standalone external workspace (`rodovid init --dir ~/my-family`) or on a local `personal/<slug>` branch. Never push personal branches to a public remote, and never fork this repository publicly with family data inside. If you created your own **private** template copy and want to back up `personal/*` there, opt that remote in explicitly with `git config rodovid.privateRemote origin`.
+- Scans, raw DNA genotype exports, PDFs, and generated sites are gitignored; exported web JPEGs automatically strip EXIF/GPS metadata, and heavy originals stay in private cloud storage verified via `SHA-256` in `data/sources.json`.
 
 If you accidentally pushed private data, treat it as published: rotate anything sensitive, remove it from history, and delete the remote repository if needed.
