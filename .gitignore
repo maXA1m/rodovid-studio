@@ -22,6 +22,9 @@ cases/*/exports/
 cases/*/web/
 cases/*/archive/workers/
 cases/*/archive/drafts/
+cases/*/data/.patch.lock
+cases/*/state/locks.json
+cases/*/state/locks.lock
 cases/*/dna/raw/
 cases/*/dna/*raw*.txt
 cases/*/dna/*raw*.csv
@@ -37,3 +40,4 @@ examples/*/web/
 cases/*
 !cases/_template/
 !cases/_template_uk/
+!cases/_template_pl/

@@ -8,6 +8,7 @@ before pushing `main`.
 """
 import argparse
 import stat
+import subprocess
 import sys
 from pathlib import Path
 
@@ -39,15 +40,21 @@ case "$REMOTE_URL" in
 esac
 
 PY=""
-if [ -x ".venv/Scripts/python.exe" ]; then
-  PY=".venv/Scripts/python.exe"
-elif [ -x ".venv/bin/python" ]; then
-  PY=".venv/bin/python"
-elif command -v python3 >/dev/null 2>&1; then
-  PY="python3"
-elif command -v python >/dev/null 2>&1; then
-  PY="python"
-fi
+GIT_COMMON=$(git rev-parse --git-common-dir 2>/dev/null || true)
+for cand in \
+  ".venv/Scripts/python.exe" \
+  ".venv/bin/python" \
+  "${{GIT_COMMON:+$GIT_COMMON/../.venv/Scripts/python.exe}}" \
+  "${{GIT_COMMON:+$GIT_COMMON/../.venv/bin/python}}" \
+  "python3" \
+  "python"
+do
+  [ -n "$cand" ] || continue
+  if "$cand" -c "import sys" >/dev/null 2>&1; then
+    PY="$cand"
+    break
+  fi
+done
 
 while read local_ref local_sha remote_ref remote_sha; do
   branch="${{local_ref#refs/heads/}}"
@@ -63,7 +70,7 @@ while read local_ref local_sha remote_ref remote_sha; do
   fi
   if [ "$local_sha" != "0000000000000000000000000000000000000000" ]; then
     if [ "$ALLOW_PRIVATE" -ne 1 ]; then
-      leaked=$(git ls-tree -r --name-only "$local_sha" -- cases/ | grep -Ev '^cases/(_template|_template_uk)/' || true)
+      leaked=$(git ls-tree -r --name-only "$local_sha" -- cases/ | grep -Ev '^cases/(_template|_template_uk|_template_pl)/' || true)
       if [ -n "$leaked" ]; then
         echo "BLOCKED: Ref '$local_ref' contains private family files under cases/:" >&2
         echo "$leaked" | head -n 10 >&2
@@ -85,6 +92,19 @@ exit 0
 
 def install_hook(repo_root: Path = REPO_ROOT, force: bool = False) -> Path:
     hooks_dir = repo_root / ".git" / "hooks"
+    if not hooks_dir.is_dir():
+        proc = subprocess.run(
+            ["git", "rev-parse", "--git-common-dir"],
+            cwd=str(repo_root),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if proc.returncode == 0 and proc.stdout.strip():
+            common_dir = Path(proc.stdout.strip())
+            if not common_dir.is_absolute():
+                common_dir = (repo_root / common_dir).resolve()
+            hooks_dir = common_dir / "hooks"
     if not hooks_dir.is_dir():
         raise RuntimeError(f"Git hooks directory not found: {hooks_dir}")
     hook_path = hooks_dir / "pre-push"

@@ -15,13 +15,26 @@ import re
 from pathlib import Path
 from typing import Any
 
+from engine.constants import (
+    ACTIVE_LINK_STATUSES,
+    CLAIMS_FILE,
+    DATA_DIR_NAME,
+    LINK_PARENT_CHILD,
+    LINK_SPOUSES,
+    LINKS_FILE,
+    LIVING_STATUS_DECEASED,
+    LIVING_STATUS_UNKNOWN,
+    PEOPLE_FILE,
+    PROVEN_LINK_STATUSES,
+    SOURCE_TREE_ASSERTION,
+    SOURCES_FILE,
+    STATUS_CANDIDATE,
+    load_json_file,
+)
+from engine.editions import MAX_PLAUSIBLE_LIFESPAN_YEARS, mask_person, scrub_hidden_names
+from engine.i18n_loader import available_locales
+
 YEAR_RE = re.compile(r"\b(1[0-9]{3}|20\d{2})\b")
-
-
-def _load_json(path: Path, default: Any) -> Any:
-    if not path.is_file():
-        return default
-    return json.loads(path.read_text(encoding="utf-8-sig"))
 
 
 def _next_numeric_id(records: list[dict[str, Any]], prefix: str) -> int:
@@ -48,13 +61,25 @@ def _ged_name(display_name: str) -> str:
     return cleaned
 
 
-def export_gedcom(case_dir: Path, out_path: Path, proven_only: bool = False) -> dict[str, int]:
+def export_gedcom(
+    case_dir: Path,
+    out_path: Path,
+    proven_only: bool = False,
+    hide_living: bool = False,
+    lang: str = "en",
+) -> dict[str, int]:
     root = Path(case_dir).resolve()
-    people = _load_json(root / "data" / "people.json", [])
-    links = _load_json(root / "data" / "links.json", [])
-    people_by_id = {p["id"]: p for p in people if isinstance(p, dict) and p.get("id")}
+    people_raw = load_json_file(root / DATA_DIR_NAME / PEOPLE_FILE, [])
+    links = load_json_file(root / DATA_DIR_NAME / LINKS_FILE, [])
+    people = [mask_person(p, lang=lang, hide_living=hide_living) for p in people_raw if isinstance(p, dict) and p.get("id")]
+    hidden_names = [
+        raw.get("display_name", "")
+        for raw, masked in zip([p for p in people_raw if isinstance(p, dict) and p.get("id")], people)
+        if masked.get("_redacted")
+    ]
+    people_by_id = {p["id"]: p for p in people}
 
-    allowed_statuses = {"supported", "accepted_working"} if proven_only else {"supported", "accepted_working", "candidate", "unresolved"}
+    allowed_statuses = PROVEN_LINK_STATUSES if proven_only else ACTIVE_LINK_STATUSES
     active_links = [lnk for lnk in links if isinstance(lnk, dict) and lnk.get("status") in allowed_statuses]
 
     # Build family units from spouses and parent_child links
@@ -65,13 +90,13 @@ def export_gedcom(case_dir: Path, out_path: Path, proven_only: bool = False) -> 
     for lnk in active_links:
         kind = lnk.get("kind")
         roles = lnk.get("roles") or {}
-        if kind == "spouses":
+        if kind == LINK_SPOUSES:
             pids = sorted({p for p in lnk.get("person_ids", []) if isinstance(p, str)})
             if len(pids) == 2 and tuple(pids) not in pair_to_fam:
                 fam = {"id": f"F{len(families) + 1:04d}", "parents": pids, "children": []}
                 families.append(fam)
                 pair_to_fam[tuple(pids)] = fam
-        elif kind == "parent_child":
+        elif kind == LINK_PARENT_CHILD:
             par, ch = roles.get("parent"), roles.get("child")
             if isinstance(par, str) and isinstance(ch, str) and par != ch:
                 child_parents.setdefault(ch, [])
@@ -125,7 +150,8 @@ def export_gedcom(case_dir: Path, out_path: Path, proven_only: bool = False) -> 
             if p.get("death_year"):
                 lines.append(f"2 DATE {_ged_clean(p['death_year'])}")
         if p.get("notes"):
-            lines.append(f"1 NOTE {_ged_clean(p['notes'])}")
+            note_txt = scrub_hidden_names(str(p["notes"]), hidden_names, lang=lang) if hidden_names else str(p["notes"])
+            lines.append(f"1 NOTE {_ged_clean(note_txt)}")
         for fid in famc_by_child.get(pid, []):
             lines.append(f"1 FAMC @{fid}@")
         for fid in fams_by_parent.get(pid, []):
@@ -164,10 +190,10 @@ def import_gedcom(ged_path: Path, case_dir: Path, source_title: str | None = Non
     data_dir = root / "data"
     data_dir.mkdir(parents=True, exist_ok=True)
 
-    people = _load_json(data_dir / "people.json", [])
-    sources = _load_json(data_dir / "sources.json", [])
-    claims = _load_json(data_dir / "claims.json", [])
-    links = _load_json(data_dir / "links.json", [])
+    people = load_json_file(data_dir / PEOPLE_FILE, [])
+    sources = load_json_file(data_dir / SOURCES_FILE, [])
+    claims = load_json_file(data_dir / CLAIMS_FILE, [])
+    links = load_json_file(data_dir / LINKS_FILE, [])
 
     raw_lines = ged.read_text(encoding="utf-8-sig", errors="replace").splitlines()
     indis: dict[str, dict[str, Any]] = {}
@@ -260,7 +286,7 @@ def import_gedcom(ged_path: Path, case_dir: Path, source_title: str | None = Non
         {
             "id": src_id,
             "title": source_title or f"Imported GEDCOM tree ({ged.name})",
-            "kind": "tree_assertion",
+            "kind": SOURCE_TREE_ASSERTION,
             "provenance": f"GEDCOM import from {ged.name}",
             "locator": ged.name,
             "received_at": today,
@@ -275,10 +301,10 @@ def import_gedcom(ged_path: Path, case_dir: Path, source_title: str | None = Non
         next_p += 1
         xref_to_pid[xref] = pid
         pid_to_name[pid] = rec["name"]
-        if rec["deceased"] or (rec["birth_year"] and cur_year - rec["birth_year"] > 110):
-            living_status = "deceased"
+        if rec["deceased"] or (rec["birth_year"] and cur_year - rec["birth_year"] > MAX_PLAUSIBLE_LIFESPAN_YEARS):
+            living_status = LIVING_STATUS_DECEASED
         else:
-            living_status = "unknown"
+            living_status = LIVING_STATUS_UNKNOWN
         entry: dict[str, Any] = {
             "id": pid,
             "display_name": rec["name"],
@@ -333,10 +359,10 @@ def import_gedcom(ged_path: Path, case_dir: Path, source_title: str | None = Non
                 links.append(
                     {
                         "id": lid,
-                        "kind": "spouses",
+                        "kind": LINK_SPOUSES,
                         "person_ids": [sp_key[0], sp_key[1]],
                         "roles": {"spouse_1": sp_key[0], "spouse_2": sp_key[1]},
-                        "status": "candidate",
+                        "status": STATUS_CANDIDATE,
                         "claim_ids": [cid],
                         "identity_confidence": {"level": "low", "reason": "Unverified GEDCOM tree assertion."},
                         "relationship_confidence": {"level": "low", "reason": "Awaiting primary documentary record."},
@@ -372,10 +398,10 @@ def import_gedcom(ged_path: Path, case_dir: Path, source_title: str | None = Non
                 links.append(
                     {
                         "id": lid,
-                        "kind": "parent_child",
+                        "kind": LINK_PARENT_CHILD,
                         "person_ids": [par, ch],
                         "roles": {"parent": par, "child": ch},
-                        "status": "candidate",
+                        "status": STATUS_CANDIDATE,
                         "claim_ids": [cid],
                         "identity_confidence": {"level": "low", "reason": "Unverified GEDCOM tree assertion."},
                         "relationship_confidence": {"level": "low", "reason": "Awaiting primary documentary record."},
@@ -401,6 +427,8 @@ def main(argv: list[str] | None = None) -> int:
     p_exp.add_argument("case_dir", help="Case directory (e.g. cases/<slug>)")
     p_exp.add_argument("out_ged", help="Output .ged file path")
     p_exp.add_argument("--proven-only", action="store_true", help="Only export supported/accepted_working links")
+    p_exp.add_argument("--hide-living", action="store_true", help="Mask living relatives for public export (default: keep full family details)")
+    p_exp.add_argument("--lang", choices=available_locales(Path(__file__).resolve().parent.parent.parent / "engine" / "i18n"), default="en", help="Placeholder language when --hide-living is set")
 
     p_imp = sub.add_parser("import", help="Import a .ged file into a case as candidate tree assertions")
     p_imp.add_argument("ged_file", help="Input .ged file")
@@ -409,7 +437,13 @@ def main(argv: list[str] | None = None) -> int:
 
     args = parser.parse_args(argv)
     if args.cmd == "export":
-        res = export_gedcom(Path(args.case_dir), Path(args.out_ged), proven_only=args.proven_only)
+        res = export_gedcom(
+            Path(args.case_dir),
+            Path(args.out_ged),
+            proven_only=args.proven_only,
+            hide_living=args.hide_living,
+            lang=args.lang,
+        )
         print(f"EXPORTED GEDCOM: {args.out_ged} ({res['individuals']} individuals, {res['families']} families)")
     else:
         res = import_gedcom(Path(args.ged_file), Path(args.case_dir), source_title=args.title)

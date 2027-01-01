@@ -42,8 +42,10 @@ Express confidence qualitatively as `{"level": "high" | "medium" | "low" | "unde
 3. **Inferences (`statement_kind` = `inference`):** require non-empty `derivation`.
 4. **Reviewed records (`review_status` = `reviewed`):** require `reviewed_scope`, `reviewer`, `reviewer_type` (`human` \| `model`), `reviewed_at`, and `illegible_parts` (list, may be `[]`), or a valid `review_ref` on `C` pointing to a reviewed `S` with matching scope.
 5. **Search logs (`searches.jsonl`):** `question_id` must appear in `cases/<slug>/state/questions.md`. Record both hits and verified negatives.
-6. **Graph safety:** no duplicate IDs, no dangling references, no self-links, no `merged_into` or biological parent-child cycles.
-7. **Local scans (`sources.json` -> `files[]`):** each entry requires `path`, `provenance`, `received_at`, `sha256` (64 hex chars), `bytes`, `role`.
+6. **Graph & chronology safety:** no duplicate IDs, no dangling references, no self-links, no `merged_into` or biological parent-child cycles, no `death_year < birth_year`, no impossible biological parent age (`< 12` yrs or birth `> 1` yr after parent death).
+7. **Copy-chain independence (`independence_group`):** optional string on `sources.json` grouping derivative copies/mirrors of one underlying archival record; `validator.py` warns if a `supported` link cites multiple sources that collapse to a single `independence_group` or exclusively `tree_assertion` sources.
+8. **Claim bounding boxes (`locator_bbox`):** optional `[x0, y0, x1, y1]` normalized floats (`0.0..1.0`) on `claims.json` linking a verbatim transcription directly to its exact handwritten region for `plate_from_claim` and Web Atlas Lightbox crops.
+9. **Local scans (`sources.json` -> `files[]`):** each entry requires `path`, `provenance`, `received_at`, `sha256` (64 hex chars), `bytes`, `role`.
 
 ## 4. Commands
 

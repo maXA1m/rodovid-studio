@@ -1,17 +1,21 @@
 # rodovid-studio
 
-English | [Українська](README.uk.md)
+English | [Українська](README.uk.md) | [Polski](README.pl.md)
 
 [![Engine Self-Test](https://github.com/maXA1m/rodovid-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/maXA1m/rodovid-studio/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/maXA1m/rodovid-studio?color=3E5566)](https://github.com/maXA1m/rodovid-studio/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-3E5566.svg)](LICENSE)
 
-Free, open-source genealogy software for researching your family history with a coding assistant, turning archival records and GEDCOM trees into printable PDF family history books, and creating an offline family tree website you can share with relatives.
+Free, open-source genealogy studio for researching your family history with an AI assistant, turning archival records and GEDCOM trees into printable A4 family history books, and creating an offline family atlas you can share with relatives.
+
+Most genealogy platforms lock your tree behind a subscription, export dated tables, and offer little help with Central and Eastern European archives. Rodovid Studio keeps your entire archive locally on your computer, pairs AI assistants with real archival research tools, and produces clean, book-quality chronicles and offline family websites.
 
 - **Live demo atlas:** [maXA1m.github.io/rodovid-studio](https://maxa1m.github.io/rodovid-studio/)
-- **Printable family history books:** quiet monochrome typography (`IBM Plex Sans`), wide book margins, full-page historical chapter prologues, clean pedigree trees, lifespan timelines, and migration maps.
-- **Works with your existing trees:** import and export standard **GEDCOM (`.ged`)** files from MyHeritage, Ancestry, FamilySearch, or Gramps—no subscription or cloud lock-in.
-- **Grounded in archival records:** people, sources, verbatim transcriptions, and family relationships are tracked separately with `SHA-256` scan verification and an optional isolated folder for DNA notes.
-- **Private by default:** personal research stays on your computer or in your own private repository—never in the shared engine.
+- **Printable heirloom books:** quiet monochrome typography, wide book margins, full-page historical chapter prologues, generational trees, lifespan timelines, migration maps, and instant A4 monographs from any GEDCOM file.
+- **AI-assisted archival research:** coordinate research across branches without losing track of sources, slice dense unindexed parish books for easier reading, and prioritize the weakest links in your tree first.
+- **Built for Ukraine, Poland, Post-USSR, and Diaspora archives:** routes historical regions to modern custodians across Ukrainian state archives, Polish state archives and Geneteka, Pamyat Naroda, DuckArchive Inspector, PRA, Ridni, Open List, Yandex Archives, Familio, VGD, FamilySearch, Arolsen, and Americas immigration portals, alongside cross-script surname matrices and exact Julian-to-Gregorian date conversion.
+- **Grounded in primary evidence:** separates people, archival sources, verbatim transcriptions, and family relationships, verifies every scan against corruption, and embeds cropped handwriting highlights right into your book and web atlas.
+- **Private by default, warm and complete for family:** keep personal research locally on your machine; living relatives stay fully visible in your family books and offline atlas while GPS photo metadata is stripped automatically and an optional privacy mode masks living people for public demos.
 
 ## Visual preview
 
@@ -19,65 +23,49 @@ Free, open-source genealogy software for researching your family history with a 
 
 ## Quick start
 
-> **Keep family data private:** Click **"Use this template" → Create a new repository → Private** instead of forking publicly (public forks on GitHub cannot be changed to private).
+Open your AI assistant, such as Antigravity, Claude Code, Codex, or Cursor, and choose one of the two prompts below.
 
-Clone your private repository, open it in your assistant (Antigravity, Claude Code, Codex, or Cursor), and paste:
+### Option A — Turn an existing GEDCOM tree into a printable book
 
 ```text
-Read AGENTS.md.
-Create a Python virtual environment, upgrade pip, install the project with `pip install -e .`, and run `rodovid install-hooks`.
-Run `rodovid init <slug> --lang en` (or `--lang uk`) to create a local personal/<slug> workspace,
-then start the family intake interview with me in my language.
+Clone https://github.com/maXA1m/rodovid-studio, set it up, and build a printable A4 family chronicle in English from my GEDCOM file at <path-to-your-tree.ged>.
 ```
+
+### Option B — Start researching your family from scratch
+
+```text
+Clone https://github.com/maXA1m/rodovid-studio, read AGENTS.md, set everything up, and start a private local family archive for me with the intake interview in English.
+```
+
+Want a private GitHub backup as well? Click **Use this template → Create a new repository → Private** first, then give your assistant your private repository link instead.
 
 ## What's inside
 
-Each area of the studio lives in its own folder under `skills/` together with its guide (`SKILL.md`), scripts, and templates:
-
 ```text
 rodovid-studio/
-├── AGENTS.md                   # Entry guide and privacy rules
-├── pyproject.toml              # Package setup and `rodovid` command-line tool
+├── AGENTS.md                   # Assistant entry guide, CLI reference, and privacy rules
 ├── skills/
-│   ├── registry/               # Record validation, scan SHA-256 hashing, evidence catalog
-│   ├── book_builder/           # Printable PDF book layout, archival plates, maps, trees, and page audit
-│   ├── family_tree/            # Family tree builder, interactive tree viewer, GEDCOM import/export
-│   ├── web_atlas/              # Offline family history website generator (local fonts, search, i18n)
-│   ├── dna/                    # Optional isolated tools for DNA match clusters, segments, and briefs
-│   └── research/               # Intake interview, archival research workflow, and source notes
-├── engine/                     # Shared CLI, case setup, privacy checker, and IBM Plex Sans fonts
+│   ├── registry/               # Evidence validation, chronology checks, scan hashing, catalog
+│   ├── book_builder/           # Printable A4 PDF books, quick-book, diagrams, plates, audit
+│   ├── family_tree/            # Auto-derived tree, kinship explorer, GEDCOM import/export
+│   ├── web_atlas/              # Offline family website with local fonts, search, and scan crops
+│   ├── dna/                    # Optional isolated tools for DNA clusters, segments, and briefs
+│   └── research/               # Multi-agent workflow, regional archive routing, dates, scan triage
+├── engine/                     # Shared CLI, locale loader, privacy checker, and bundled fonts
 ├── cases/
 │   ├── _template/              # Empty English starter case
-│   └── _template_uk/           # Empty Ukrainian starter case
+│   ├── _template_uk/           # Empty Ukrainian starter case
+│   └── _template_pl/           # Empty Polish starter case
 └── examples/
-    └── sample-family/          # Example family used for the live demo
-```
-
-## Useful commands
-
-```bash
-rodovid init <slug> --lang en --title "Family Name"      # Start a new local family case
-rodovid validate cases/<slug> --hashes                   # Check records and scan SHA-256 hashes
-rodovid hash-scan cases/<slug> scans/record.png          # Prepare a scan entry for sources.json
-rodovid evidence-catalog cases/<slug>                    # Export a fact and scan index
-rodovid audit-pdf cases/<slug>/exports/<book>.pdf        # Check PDF page fill and formatting
-rodovid build-site cases/<slug>                          # Build the offline web atlas in web/
-rodovid gedcom export cases/<slug> exports/family.ged    # Export or import GEDCOM (.ged) trees
-rodovid check-privacy                                    # Check for accidental private-data leaks
-rodovid self-test --strict-main                          # Run the test suite
+    └── sample-family/          # Fictional family powering the live demo
 ```
 
 ## Languages
 
-- Code and documentation are written in English; you can talk to your assistant and write your books in any language.
-- Starter templates are included for English (`cases/_template/`) and Ukrainian (`cases/_template_uk/`), and can be copied and translated for any other language.
-- Web atlas labels live in `skills/web_atlas/i18n/` (`en.json`, `uk.json`). Add another language by adding a JSON file with the same keys.
-- `IBM Plex Sans` covers Latin and Cyrillic scripts out of the box (add a matching TTF font in `engine/fonts/` for Greek, Hebrew, Arabic, or CJK books).
-
-## Privacy
-
-`.gitignore` on `main` excludes all personal folders under `cases/*` (except the two empty templates) along with scans, raw DNA exports, PDFs, and built websites. Run `rodovid install-hooks` to block accidental pushes of `personal/*` branches to public remotes (if you created a private template repo and want to back up `personal/*` there, opt it in explicitly with `git config rodovid.privateRemote origin`). See [SECURITY.md](SECURITY.md).
+- **English, Ukrainian, and Polish out of the box:** complete starter templates, printable quick-book editions, traditional kinship names, dual-calendar months, and web atlas interfaces are ready to use immediately.
+- **Easy to translate further:** every language string lives in plain JSON files alongside its module rather than inside code, so adding a new language takes only translating those files.
+- **Latin and Cyrillic built in:** the bundled IBM Plex Sans font supports Polish diacritics, Ukrainian Cyrillic, and standard Latin scripts with no extra setup.
 
 ## License
 
-Code, templates, example case, and documentation are released under the [MIT License](LICENSE), `Copyright (c) 2026 Max Mironenko`. Any family data you add under `cases/` stays private and belongs to you. Fonts are `IBM Plex Sans` under SIL OFL 1.1 (`engine/fonts/OFL.txt`).
+Code, starter templates, the fictional sample family, and documentation are released under the [MIT License](LICENSE), Copyright 2026 Max Mironenko. Any family data you add stays private and belongs solely to you. Bundled fonts are IBM Plex Sans under the SIL Open Font License 1.1. Security guidance is in [SECURITY.md](SECURITY.md).

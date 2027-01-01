@@ -27,9 +27,12 @@ Provides a single source of truth between the evidence registry (`data/people.js
 ## 3. Commands
 
 ```bash
-# Export registry to GEDCOM
-rodovid gedcom export cases/<slug> cases/<slug>/exports/family.ged [--proven-only]
+# Export registry to GEDCOM (full living names/dates by default; pass --hide-living only for public demos)
+rodovid gedcom export cases/<slug> cases/<slug>/exports/family.ged [--proven-only] [--hide-living]
 
 # Import an existing GEDCOM tree into a case (as candidate assertions)
 rodovid gedcom import path/to/tree.ged cases/<slug>
+
+# Compute EN & traditional Ukrainian kinship title + weakest evidentiary link between two people
+rodovid kinship cases/<slug> P0001 P0007
 ```

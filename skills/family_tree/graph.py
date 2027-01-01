@@ -2,35 +2,51 @@
 Derive a structured generational family tree directly from a case's
 `data/people.json` and `data/links.json` (single source of truth).
 """
-import json
 from collections import deque
 from pathlib import Path
 from typing import Any
 
-ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
+from engine.constants import (
+    DATA_DIR_NAME,
+    LINK_PARENT_CHILD,
+    LINK_SIBLINGS,
+    LINK_SPOUSES,
+    LINKS_FILE,
+    LIVING_STATUS_LIVING,
+    PEOPLE_FILE,
+    PROVEN_LINK_STATUSES,
+    ROMAN_NUMERALS,
+    STATUS_CANDIDATE,
+    STATUS_REJECTED,
+    load_json_file,
+)
+from engine.editions import mask_person, scrub_hidden_names
+from engine.i18n_loader import load_locale
+
+I18N_DIR = Path(__file__).resolve().parent / "i18n"
 
 
-def _load_json(path: Path, default: Any) -> Any:
-    if not path.is_file():
-        return default
-    return json.loads(path.read_text(encoding="utf-8-sig"))
-
-
-def _format_years(person: dict) -> str:
+def _format_years(person: dict, lang: str = "en", loc: dict[str, Any] | None = None) -> str:
     if person.get("years"):
         return str(person["years"])
     b = person.get("birth_year")
     d = person.get("death_year")
     if b and d:
         return f"{b}–{d}"
+    strings = loc if loc is not None else load_locale(I18N_DIR, lang)
     if b:
-        return f"b. {b}"
+        return f"{strings.get('birth_prefix', 'b.')} {b}"
     if d:
-        return f"d. {d}"
+        return f"{strings.get('death_prefix', 'd.')} {d}"
     return ""
 
 
-def derive_tree_from_registry(case_dir: Path, branch_title: str = "Registry Lineage") -> dict[str, Any]:
+def derive_tree_from_registry(
+    case_dir: Path,
+    branch_title: str = "Registry Lineage",
+    hide_living: bool = False,
+    lang: str = "en",
+) -> dict[str, Any]:
     """
     Build a web-atlas compatible `tree` dict from `data/people.json` and `data/links.json`.
     Uses cycle-safe signed BFS over parent_child (+1/-1) and spouses/siblings (0) links
@@ -39,12 +55,18 @@ def derive_tree_from_registry(case_dir: Path, branch_title: str = "Registry Line
     Returns `{}` if `people.json` is empty.
     """
     root = Path(case_dir).resolve()
-    people_list = _load_json(root / "data" / "people.json", [])
-    links_list = _load_json(root / "data" / "links.json", [])
+    people_list = load_json_file(root / DATA_DIR_NAME / PEOPLE_FILE, [])
+    links_list = load_json_file(root / DATA_DIR_NAME / LINKS_FILE, [])
     if not people_list:
         return {}
 
-    people = {p["id"]: p for p in people_list if isinstance(p, dict) and p.get("id")}
+    raw_people = {p["id"]: p for p in people_list if isinstance(p, dict) and p.get("id")}
+    people = {pid: mask_person(p, lang=lang, hide_living=hide_living) for pid, p in raw_people.items()}
+    hidden_names = [
+        raw_people[pid].get("display_name", "")
+        for pid, masked in people.items()
+        if masked.get("_redacted")
+    ]
     parents_of: dict[str, list[str]] = {pid: [] for pid in people}
     children_of: dict[str, list[str]] = {pid: [] for pid in people}
     spouses_of: dict[str, list[str]] = {pid: [] for pid in people}
@@ -57,13 +79,13 @@ def derive_tree_from_registry(case_dir: Path, branch_title: str = "Registry Line
         if not isinstance(lnk, dict):
             continue
         kind = lnk.get("kind")
-        status = lnk.get("status", "candidate")
-        if status == "rejected":
+        status = lnk.get("status", STATUS_CANDIDATE)
+        if status == STATUS_REJECTED:
             continue
-        is_proven = status in ("supported", "accepted_working")
+        is_proven = status in PROVEN_LINK_STATUSES
         roles = lnk.get("roles") or {}
 
-        if kind == "parent_child":
+        if kind == LINK_PARENT_CHILD:
             parent_id, child_id = roles.get("parent"), roles.get("child")
             if parent_id in people and child_id in people and parent_id != child_id:
                 if parent_id not in parents_of[child_id]:
@@ -71,7 +93,7 @@ def derive_tree_from_registry(case_dir: Path, branch_title: str = "Registry Line
                 if child_id not in children_of[parent_id]:
                     children_of[parent_id].append(child_id)
                 (has_proven_link if is_proven else has_hyp_link).update((parent_id, child_id))
-        elif kind == "spouses":
+        elif kind == LINK_SPOUSES:
             pids = [p for p in lnk.get("person_ids", []) if p in people]
             if len(pids) == 2 and pids[0] != pids[1]:
                 a, b = pids
@@ -80,7 +102,7 @@ def derive_tree_from_registry(case_dir: Path, branch_title: str = "Registry Line
                 if a not in spouses_of[b]:
                     spouses_of[b].append(a)
                 (has_proven_link if is_proven else has_hyp_link).update((a, b))
-        elif kind == "siblings":
+        elif kind == LINK_SIBLINGS:
             pids = [p for p in lnk.get("person_ids", []) if p in people]
             for i in range(len(pids)):
                 for j in range(i + 1, len(pids)):
@@ -134,20 +156,27 @@ def derive_tree_from_registry(case_dir: Path, branch_title: str = "Registry Line
             for p in comp:
                 gen_of[p] -= min_g
 
+    loc = load_locale(I18N_DIR, lang)
+    gen_tpl = str(loc.get("generation_label", "Generation {num}"))
+    living_role = str(loc.get("living_role", "Living"))
+
     by_gen: dict[int, list[dict]] = {}
     for pid, person in people.items():
         g = gen_of.get(pid, 0)
+        num = ROMAN_NUMERALS[g] if g < len(ROMAN_NUMERALS) else str(g + 1)
         is_hyp = (pid in has_hyp_link) and (pid not in has_proven_link)
         role = person.get("role") or (
-            "Living" if person.get("living_status") == "living" else f"Generation {ROMAN[g] if g < len(ROMAN) else g + 1}"
+            living_role if person.get("living_status") == LIVING_STATUS_LIVING else gen_tpl.format(num=num)
         )
+        note_raw = person.get("notes") or ""
+        note_clean = scrub_hidden_names(note_raw, hidden_names, lang=lang) if hidden_names else note_raw
         node = {
             "id": pid,
             "name": person.get("display_name", pid),
             "role": role,
-            "years": _format_years(person),
+            "years": _format_years(person, lang=lang, loc=loc),
             "place": person.get("birth_place") or person.get("place") or "",
-            "note": person.get("notes") or "",
+            "note": note_clean,
             "hyp": is_hyp,
             "relations": {
                 "parents": [{"id": p, "name": people[p].get("display_name", p)} for p in parents_of[pid]],
@@ -159,8 +188,8 @@ def derive_tree_from_registry(case_dir: Path, branch_title: str = "Registry Line
 
     generations = []
     for g in sorted(by_gen.keys()):
-        num = ROMAN[g] if g < len(ROMAN) else str(g + 1)
-        generations.append({"label": f"Generation {num}", "nodes": by_gen[g]})
+        num = ROMAN_NUMERALS[g] if g < len(ROMAN_NUMERALS) else str(g + 1)
+        generations.append({"label": gen_tpl.format(num=num), "nodes": by_gen[g]})
 
     return {
         "registry": {

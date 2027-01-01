@@ -1,0 +1,245 @@
+[
+  {
+    "id": "familysearch",
+    "name": "FamilySearch",
+    "hosts": ["familysearch.org", "www.familysearch.org"],
+    "regions": ["global", "ukraine", "poland", "diaspora"],
+    "access_mode": "browser_session",
+    "pacing_seconds": 3.0,
+    "notes": "Requires free user login in a visible browser tab; never scrape or automate bulk image downloads."
+  },
+  {
+    "id": "ancestry",
+    "name": "Ancestry",
+    "hosts": ["ancestry.com", "www.ancestry.com", "ancestry.ca", "ancestry.co.uk"],
+    "regions": ["global", "diaspora"],
+    "access_mode": "browser_session",
+    "pacing_seconds": 3.0,
+    "notes": "Subscription portal; user signs in directly in a visible browser tab."
+  },
+  {
+    "id": "myheritage",
+    "name": "MyHeritage",
+    "hosts": ["myheritage.com", "www.myheritage.com"],
+    "regions": ["global", "ukraine", "diaspora"],
+    "access_mode": "browser_session",
+    "pacing_seconds": 3.0,
+    "notes": "Subscription portal; treat user trees as tree_assertion leads until corroborated."
+  },
+  {
+    "id": "wikimedia_commons",
+    "name": "Wikimedia Commons (Ukrainian Archive Scans & Historical Media)",
+    "hosts": ["commons.wikimedia.org", "upload.wikimedia.org"],
+    "regions": ["global", "ukraine"],
+    "access_mode": "api",
+    "pacing_seconds": 2.0,
+    "notes": "Use descriptive User-Agent header and calm 1.5-2.5s pacing; hosts digitized Ukrainian oblast metric books and public-domain historical maps."
+  },
+  {
+    "id": "e_arkhiv_ua",
+    "name": "Inter-Archival Search Portal of Ukraine (e-Arkhiv / Archium)",
+    "hosts": ["e-resource.tsdavo.gov.ua", "archium.krop.archives.gov.ua", "tsdial.archives.gov.ua", "cdiak.archives.gov.ua", "archives.gov.ua"],
+    "regions": ["ukraine"],
+    "access_mode": "open_web",
+    "pacing_seconds": 2.5,
+    "notes": "Official Ukrainian State Archive portals (TsDIAK, TsDIAL, TsDAVO, oblast Archium portals). Respect server load and gentle pacing."
+  },
+  {
+    "id": "reabit_ua",
+    "name": "Reabilitovani Istoriieiu (National Bank of Repressed Persons, Ukraine)",
+    "hosts": ["reabit.org.ua", "www.reabit.org.ua"],
+    "regions": ["ukraine"],
+    "access_mode": "open_web",
+    "pacing_seconds": 2.0,
+    "notes": "Open database of Soviet political repression victims in Ukraine."
+  },
+  {
+    "id": "libraria_ua",
+    "name": "Libraria.ua (Archive of Ukrainian Historical Periodicals)",
+    "hosts": ["libraria.ua"],
+    "regions": ["ukraine", "galicia", "poland"],
+    "access_mode": "open_web",
+    "pacing_seconds": 2.0,
+    "notes": "Search snippets across interwar Galician and Ukrainian press (Dilo, Narodnia Sprava, Svoboda) are open; full-page scans require a subscription."
+  },
+  {
+    "id": "szukaj_w_archiwach",
+    "name": "Szukaj w Archiwach (Polish State Archives)",
+    "hosts": ["szukajwarchiwach.gov.pl", "www.szukajwarchiwach.gov.pl"],
+    "regions": ["poland", "ukraine", "galicia"],
+    "access_mode": "open_web",
+    "pacing_seconds": 2.5,
+    "notes": "Essential for Polish State Archives, Eastern Galicia, Volhynia, Kholm, and AGAD Fond 300/301 Greek-Catholic, Roman-Catholic, and Jewish metrical books."
+  },
+  {
+    "id": "geneteka",
+    "name": "Geneteka (Polish Genealogical Society Indexes)",
+    "hosts": ["geneteka.genealodzy.pl", "metryki.genealodzy.pl"],
+    "regions": ["poland", "ukraine", "galicia"],
+    "access_mode": "open_web",
+    "pacing_seconds": 2.0,
+    "notes": "Volunteer-indexed parish births, marriages, and deaths (derivative_index — verify against original scan where linked)."
+  },
+  {
+    "id": "arolsen_archives",
+    "name": "Arolsen Archives (International Center on Nazi Persecution / Ostarbeiter & DP Camps)",
+    "hosts": ["collections.arolsen-archives.org", "arolsen-archives.org"],
+    "regions": ["global", "ukraine", "poland", "diaspora"],
+    "access_mode": "open_web",
+    "pacing_seconds": 3.0,
+    "notes": "Key source for WWII Ostarbeiter forced labor cards, concentration camp files, and post-war Displaced Persons (DP) emigration records. Retry patiently if slow."
+  },
+  {
+    "id": "pamyat_naroda",
+    "name": "Pamyat Naroda / OBD Memorial (WWII Soviet Military Archives)",
+    "hosts": ["pamyat-naroda.ru", "obd-memorial.ru"],
+    "regions": ["ukraine", "post_ussr", "poland", "global"],
+    "access_mode": "open_web",
+    "pacing_seconds": 2.5,
+    "notes": "Essential WWII archival portal: Red Army service cards, award citations (with biographical details), casualty/MIA lists, and voenkomat conscription lists showing exact home village and next-of-kin names."
+  },
+  {
+    "id": "duckarchive_inspector",
+    "name": "DuckArchive Inspector (Digitized Archive Catalog & DGS Navigator)",
+    "hosts": ["inspector.duckarchive.com", "duckarchive.com"],
+    "regions": ["ukraine", "post_ussr", "poland", "galicia"],
+    "access_mode": "open_web",
+    "pacing_seconds": 2.0,
+    "notes": "Interactive inspector (https://inspector.duckarchive.com/en) for navigating digitized Ukrainian & post-USSR state archive fonds, opys/sprava inventories, and linked FamilySearch DGS microfilms."
+  },
+  {
+    "id": "pra_in_ua",
+    "name": "PRA.in.ua (Ukrainian Genealogy Index, 1650-1920)",
+    "hosts": ["pra.in.ua", "www.pra.in.ua"],
+    "regions": ["ukraine", "galicia", "post_ussr"],
+    "access_mode": "open_web",
+    "pacing_seconds": 2.0,
+    "notes": "Large community-built index of Ukrainian parish registers, censuses, and WWI/WWII records (derivative_index — verify hits against primary archive scans)."
+  },
+  {
+    "id": "ridni_org",
+    "name": "Ridni.org (Ukrainian Surname Distribution & Village Research Map)",
+    "hosts": ["ridni.org"],
+    "regions": ["ukraine"],
+    "access_mode": "open_web",
+    "pacing_seconds": 2.0,
+    "notes": "Geographic surname distribution map of Ukraine useful for narrowing ancestral regions and spelling variants (research lead, not primary proof)."
+  },
+  {
+    "id": "openlist_wiki",
+    "name": "Open List (Victims of Soviet Political Repressions)",
+    "hosts": ["openlist.wiki", "ru.openlist.wiki"],
+    "regions": ["ukraine", "post_ussr", "poland"],
+    "access_mode": "open_web",
+    "pacing_seconds": 2.0,
+    "notes": "Open database of Soviet political repression victims (1917-1991) across the former USSR, often citing birth village, arrest date, and regional archive case numbers."
+  },
+  {
+    "id": "yandex_archives",
+    "name": "Yandex Archives (AI-OCR Digitized Metric Books & Directories)",
+    "hosts": ["yandex.ru", "ya.ru"],
+    "regions": ["post_ussr", "ukraine", "imperial_russia"],
+    "access_mode": "open_web",
+    "pacing_seconds": 2.5,
+    "notes": "Full-text HTR/OCR search across digitized Imperial Russian & early Soviet parish registers and reference directories (yandex.ru/archive); always verify OCR snippets on the original scan."
+  },
+  {
+    "id": "familio_org",
+    "name": "Familio (Post-USSR Historical Gazetteer, Parishes & Record Index)",
+    "hosts": ["familio.org"],
+    "regions": ["post_ussr", "ukraine", "imperial_russia"],
+    "access_mode": "open_web",
+    "pacing_seconds": 2.0,
+    "notes": "Detailed historical settlement gazetteer mapping villages to pre-1918 uyezds, gubernias, and parishes, plus indexed WWI, judicial, and vital record pointers."
+  },
+  {
+    "id": "vgd_forum",
+    "name": "VGD (All-Russian Genealogical Tree Forum & Archive Guides)",
+    "hosts": ["forum.vgd.ru", "vgd.ru"],
+    "regions": ["post_ussr", "ukraine", "imperial_russia"],
+    "access_mode": "open_web",
+    "pacing_seconds": 2.5,
+    "notes": "Community forum and archive-fond finding aids for regional archives across Ukraine, Belarus, Russia, Moldova, Kazakhstan, and the Caucasus (reference_work / catalog lead)."
+  },
+  {
+    "id": "svrt_ww1",
+    "name": "SVRT WWI Casualty Database (1914–1918 Russian Imperial Army Lists)",
+    "hosts": ["1914.svrt.ru"],
+    "regions": ["ukraine", "post_ussr", "imperial_russia"],
+    "access_mode": "open_web",
+    "pacing_seconds": 2.0,
+    "notes": "Trusted-TLS open database of 1.33M WWI casualty, wounded, and missing lists (Imennye spiski) linking directly to digitized page scans."
+  },
+  {
+    "id": "anno_onb",
+    "name": "ANNO / Austrian National Library (Austro-Hungarian Casualty Lists & Press)",
+    "hosts": ["anno.onb.ac.at", "digi.landesbibliothek.at"],
+    "regions": ["galicia", "bukovina", "transcarpathia", "austria"],
+    "access_mode": "open_web",
+    "pacing_seconds": 2.0,
+    "notes": "Digitized Austro-Hungarian Verlustlisten (WWI casualty lists) and Galician/Bukovinian period newspapers."
+  },
+  {
+    "id": "ellis_island",
+    "name": "Statue of Liberty – Ellis Island Foundation / Steve Morse One-Step",
+    "hosts": ["heritage.statueofliberty.org", "stevemorse.org"],
+    "regions": ["diaspora", "usa"],
+    "access_mode": "browser_session",
+    "pacing_seconds": 2.5,
+    "notes": "US arrival manifests (1892-1957); passenger images require free account sign-in."
+  },
+  {
+    "id": "bac_lac_canada",
+    "name": "Library and Archives Canada (Immigration & Western Land Grants)",
+    "hosts": ["recherche-collection-search.bac-lac.gc.ca"],
+    "regions": ["diaspora", "canada"],
+    "access_mode": "open_web",
+    "pacing_seconds": 2.0,
+    "notes": "Key open portal for Ukrainian/Galician prairie homesteads, ship manifests (Halifax, Quebec), and 1901-1931 Canadian censuses."
+  },
+  {
+    "id": "nara_catalog",
+    "name": "U.S. National Archives (NARA Catalog API)",
+    "hosts": ["catalog.archives.gov"],
+    "regions": ["global", "diaspora", "usa"],
+    "access_mode": "api",
+    "pacing_seconds": 1.0,
+    "notes": "Official public API for US naturalization, military, and immigration series."
+  },
+  {
+    "id": "loc_chronicling",
+    "name": "Library of Congress (Chronicling America & Digital Maps)",
+    "hosts": ["loc.gov", "www.loc.gov", "chroniclingamerica.loc.gov"],
+    "regions": ["global", "diaspora", "usa"],
+    "access_mode": "api",
+    "pacing_seconds": 2.0,
+    "notes": "Respectful rate limits for digitized newspapers and historical maps."
+  },
+  {
+    "id": "europeana",
+    "name": "Europeana",
+    "hosts": ["europeana.eu", "www.europeana.eu", "api.europeana.eu"],
+    "regions": ["global", "poland", "ukraine"],
+    "access_mode": "api",
+    "pacing_seconds": 1.5,
+    "notes": "Pan-European cultural heritage and archival catalog API."
+  },
+  {
+    "id": "arquivo_nacional_br",
+    "name": "Arquivo Nacional / SIAN (Brazil Immigration Records)",
+    "hosts": ["sian.an.gov.br"],
+    "regions": ["diaspora", "brazil"],
+    "access_mode": "open_web",
+    "pacing_seconds": 2.5,
+    "notes": "Passenger lists and immigration files for Galician/Ukrainian settlers in Paraná and Santa Catarina."
+  },
+  {
+    "id": "cemla_ar",
+    "name": "CEMLA (Centro de Estudios Migratorios Latinoamericanos, Argentina)",
+    "hosts": ["cemla.com", "www.cemla.com"],
+    "regions": ["diaspora", "argentina"],
+    "access_mode": "open_web",
+    "pacing_seconds": 2.5,
+    "notes": "Buenos Aires arrival index (1882-1960) for Ukrainian and Polish emigration to Misiones and Buenos Aires."
+  }
+]

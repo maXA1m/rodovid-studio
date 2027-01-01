@@ -15,9 +15,20 @@ import re
 import shutil
 from pathlib import Path
 
-from PIL import Image
-
+from engine.constants import (
+    CLAIMS_FILE,
+    DATA_DIR_NAME,
+    PEOPLE_FILE,
+    SOURCE_HISTORY_WEB,
+    SOURCE_ORIGINAL,
+    SOURCES_FILE,
+    load_json_file,
+)
+from engine.editions import default_exclude_keywords, save_clean_jpeg
+from engine.i18n_loader import load_locale
 from skills.family_tree.graph import derive_tree_from_registry
+from skills.family_tree.kinship import export_kinship_graph
+from skills.research.paleography import render_claim_snippet
 
 SKILL_DIR = Path(__file__).resolve().parent
 REPO_ROOT = SKILL_DIR.parent.parent
@@ -38,23 +49,13 @@ GITHUB_ICON_SVG = (
 )
 
 
-DEFAULT_EXCLUDE_KEYWORDS = ("dna", "днк", "private", "приватн")
+DEFAULT_EXCLUDE_KEYWORDS = default_exclude_keywords()
 SAFE_SLUG_RE = re.compile(r"[^A-Za-z0-9_-]+")
-
-
-def load_json(path: Path, default):
-    if not path.is_file():
-        return default
-    return json.loads(path.read_text(encoding="utf-8-sig"))
 
 
 def load_ui(lang: str) -> dict:
     """English is the base; the requested language overrides it key by key."""
-    ui = load_json(I18N_DIR / "en.json", {})
-    if lang != "en":
-        ui.update(load_json(I18N_DIR / f"{lang}.json", {}))
-    ui["lang"] = lang
-    return ui
+    return load_locale(I18N_DIR, lang)
 
 
 def _safe_case_file(case_dir: Path, rel_path: str, forbid_dna: bool = True) -> Path | None:
@@ -92,22 +93,7 @@ def _safe_id(raw: str, fallback: str, used: set[str]) -> str:
 def save_web_jpg(src: Path | None, dst_path: Path, max_w: int = 1200, q: int = 86, crop_box=None) -> bool:
     if src is None or not src.is_file():
         return False
-    with Image.open(src) as opened:
-        if opened.mode in ("RGBA", "LA") or (opened.mode == "P" and "transparency" in opened.info):
-            bg = Image.new("RGB", opened.size, (255, 255, 255))
-            rgba = opened.convert("RGBA")
-            bg.paste(rgba, mask=rgba.split()[3])
-            im = bg
-        else:
-            im = opened.convert("RGB")
-        if crop_box and len(crop_box) == 4:
-            w, h = im.size
-            im = im.crop((int(w * crop_box[0]), int(h * crop_box[1]), int(w * crop_box[2]), int(h * crop_box[3])))
-        if im.width > max_w:
-            im = im.resize((max_w, int(im.height * max_w / im.width)), Image.Resampling.LANCZOS)
-        dst_path.parent.mkdir(parents=True, exist_ok=True)
-        im.save(dst_path, "JPEG", quality=q, optimize=True)
-    return True
+    return save_clean_jpeg(src, dst_path, max_w=max_w, quality=q, crop_box=crop_box)
 
 
 def build_site(
@@ -117,6 +103,7 @@ def build_site(
     include_pdfs: bool = True,
     lang: str | None = None,
     out_dir: Path | None = None,
+    hide_living: bool = False,
 ) -> Path:
     case_dir = Path(case_dir).resolve()
     target_dir = Path(out_dir).resolve() if out_dir else (case_dir / "web")
@@ -135,9 +122,10 @@ def build_site(
         for f in ENGINE_FONTS.glob("*.ttf"):
             shutil.copy2(f, fonts_out / f.name)
 
-    people = load_json(case_dir / "data" / "people.json", [])
-    sources = load_json(case_dir / "data" / "sources.json", [])
-    web_cfg = load_json(case_dir / "web_config.json", {})
+    people = load_json_file(case_dir / DATA_DIR_NAME / PEOPLE_FILE, [])
+    sources = load_json_file(case_dir / DATA_DIR_NAME / SOURCES_FILE, [])
+    claims = load_json_file(case_dir / DATA_DIR_NAME / CLAIMS_FILE, [])
+    web_cfg = load_json_file(case_dir / "web_config.json", {})
     lang = lang or web_cfg.get("lang") or "en"
     ui = load_ui(lang)
 
@@ -174,7 +162,7 @@ def build_site(
     blocks_dir = case_dir / "history_blocks"
     if blocks_dir.exists():
         for p in sorted(blocks_dir.glob("*.json")):
-            b = load_json(p, {})
+            b = load_json_file(p, {})
             if not b.get("approved_by_user"):
                 continue
             hid = _safe_id(b.get("id", p.stem), p.stem, used_hist_ids)
@@ -192,7 +180,7 @@ def build_site(
                 clean_block_sources.append({**s, "url": s_url})
                 history_sources.append({
                     "id": f"H-{hid[:5]}-{idx}",
-                    "kind": "history_web",
+                    "kind": SOURCE_HISTORY_WEB,
                     "title": f"{s.get('publisher', '')}: {s.get('title', '')}".strip(": "),
                     "locator": t_str,
                     "url": s_url,
@@ -238,24 +226,70 @@ def build_site(
         if save_web_jpg(src_img, assets_out / dst_name, max_w=420, q=90):
             medals.append({"id": mid, "name": m.get("name", ""), "recipients": m.get("recipients", ""), "src": f"assets/{dst_name}"})
 
+    # Index optional locator_bbox handwriting crops per non-excluded source (forbid_dna=True)
+    source_scan_by_id: dict[str, Path] = {}
+    for s in sources:
+        sid = s.get("id", "")
+        hay = (s.get("title", "") + " " + s.get("locator", "") + " " + s.get("provenance", "")).lower()
+        if not sid or (excl and any(tok in hay for tok in excl)):
+            continue
+        for fobj in s.get("files") or []:
+            sf = _safe_case_file(case_dir, fobj.get("path", ""), forbid_dna=True)
+            if sf is not None:
+                source_scan_by_id[sid] = sf
+                break
+
+    crops_by_source: dict[str, list[dict]] = {}
+    used_crop_ids: set[str] = set()
+    for c in claims:
+        if not isinstance(c, dict):
+            continue
+        sid = c.get("source_id", "")
+        bbox = c.get("locator_bbox")
+        scan_p = source_scan_by_id.get(sid)
+        if not (scan_p and isinstance(bbox, list) and len(bbox) == 4):
+            continue
+        cid = _safe_id(c.get("id", "claim"), "claim", used_crop_ids)
+        dst_name = f"claim_{cid}.jpg"
+        if render_claim_snippet(scan_p, bbox, assets_out / dst_name):
+            crops_by_source.setdefault(sid, []).append({
+                "id": cid,
+                "src": f"assets/{dst_name}",
+                "locator": c.get("locator", ""),
+                "text": c.get("text_as_written", ""),
+            })
+
     clean_sources = []
     for s in sources:
         hay = (s.get("title", "") + " " + s.get("locator", "") + " " + s.get("provenance", "")).lower()
         if excl and any(tok in hay for tok in excl):
             continue
-        clean_sources.append({
-            "id": s.get("id", ""),
-            "kind": s.get("kind", "original_record"),
+        sid = s.get("id", "")
+        entry = {
+            "id": sid,
+            "kind": s.get("kind", SOURCE_ORIGINAL),
             "title": s.get("title", ""),
             "locator": s.get("locator", ""),
             "url": _safe_url(s.get("url")),
-        })
+        }
+        if crops_by_source.get(sid):
+            entry["crops"] = crops_by_source[sid]
+        clean_sources.append(entry)
     clean_sources.extend(history_sources)
 
     # Single source of truth: auto-derive family tree from data/ when web_config omits `tree`
     tree_cfg = web_cfg.get("tree")
     if not tree_cfg:
-        tree_cfg = derive_tree_from_registry(case_dir, branch_title=ui.get("tree_title", "Lineage"))
+        tree_cfg = derive_tree_from_registry(
+            case_dir,
+            branch_title=ui.get("tree_title", "Lineage"),
+            hide_living=hide_living,
+            lang=lang,
+        )
+
+    kinship_graph = export_kinship_graph(case_dir, lang=lang, hide_living=hide_living)
+    if len(kinship_graph.get("nodes", {})) < 2 or not kinship_graph.get("edges"):
+        kinship_graph = {}
 
     payload = {
         "ui": ui,
@@ -266,6 +300,7 @@ def build_site(
         "gallery": gallery,
         "medals": medals,
         "tree": tree_cfg,
+        "kinship": kinship_graph,
         "sources": clean_sources,
     }
 
@@ -368,6 +403,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--subtitle", default=None)
     p.add_argument("--out", default=None, help="Optional output directory (default: <case_dir>/web)")
     p.add_argument("--no-pdfs", action="store_true")
+    p.add_argument("--hide-living", action="store_true", help="Mask living relatives for open public hosting (default: show full family names & dates)")
     a = p.parse_args(argv)
     build_site(
         Path(a.case_dir),
@@ -376,6 +412,7 @@ def main(argv: list[str] | None = None) -> int:
         include_pdfs=not a.no_pdfs,
         lang=a.lang,
         out_dir=Path(a.out) if a.out else None,
+        hide_living=a.hide_living,
     )
     return 0
 

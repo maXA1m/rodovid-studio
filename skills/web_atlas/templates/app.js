@@ -4,11 +4,12 @@
   if (!D) return;
   const UI = D.ui || {};
   const t = (k) => (UI[k] !== undefined ? UI[k] : k);
+  const SLAVIC_PLURAL = new Set(["uk", "pl", "be", "ru", "sr", "hr", "bs"]);
   const tPlural = (n, baseKey) => {
     const abs = Math.abs(Number(n) || 0);
     const mod10 = abs % 10;
     const mod100 = abs % 100;
-    if (UI.lang === "uk") {
+    if (SLAVIC_PLURAL.has(UI.lang)) {
       if (mod10 === 1 && mod100 !== 11 && UI[baseKey + "_one"]) return UI[baseKey + "_one"];
       if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14) && UI[baseKey + "_few"]) return UI[baseKey + "_few"];
       return t(baseKey);
@@ -118,6 +119,8 @@
   const treeApi = window.RodovidTreeExplorer
     ? window.RodovidTreeExplorer.mount({
         tree: D.tree,
+        kinship: D.kinship,
+        lang: UI.lang || "en",
         t,
         section: $("#tree"),
         tabsEl: $("#tree-tabs"),
@@ -348,10 +351,26 @@
       if (s.locator) mid.appendChild(el("div", "source-loc", s.locator));
       row.appendChild(mid);
       const href = safeExternalUrl(s.url);
-      if (href) {
-        const a = el("a", "source-open", t("src_open"));
-        a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer";
-        row.appendChild(a);
+      const crops = Array.isArray(s.crops) ? s.crops : [];
+      if (crops.length || href) {
+        const actions = el("div", "source-actions");
+        if (crops.length) {
+          const cropList = crops.map((c) => ({
+            src: c.src,
+            cap: [s.title, c.locator, c.text].filter(Boolean).join(" — "),
+          }));
+          const cb = el("button", "source-crop-btn", t("src_view_crop"));
+          cb.type = "button";
+          cb.setAttribute("aria-label", `${t("src_view_crop")}: ${s.title || s.id}`);
+          cb.addEventListener("click", () => openLightbox(cropList[0].src, cropList[0].cap, cropList, 0));
+          actions.appendChild(cb);
+        }
+        if (href) {
+          const a = el("a", "source-open", t("src_open"));
+          a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer";
+          actions.appendChild(a);
+        }
+        row.appendChild(actions);
       } else {
         row.appendChild(el("span", "source-loc", s.id));
       }

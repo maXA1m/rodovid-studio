@@ -2,6 +2,15 @@
 
 All notable changes to `rodovid-studio` are documented in this file.
 
+## [1.1.0] — Instant Books, Regional Archive Tools & Polish Support
+
+- **Instant printable family chronicles:** turn any existing GEDCOM tree or family workspace into a print-ready A4 book with generational diagrams, lifespan timelines, migration maps with geographic uncertainty halos, and a prioritized verification roadmap.
+- **Stronger AI archival research:** coordinate multi-branch investigations safely, prioritize the weakest links in your tree first, slice dense unindexed parish books into readable strips, and catch impossible dates or duplicate source copies automatically.
+- **Ukraine, Poland, Post-USSR, and Diaspora archive toolkit:** routes historical regions to modern custodians across Ukrainian and Polish state archives, Geneteka, Pamyat Naroda, DuckArchive Inspector, PRA, Ridni, Open List, Yandex Archives, Familio, VGD, FamilySearch, Arolsen, and Americas immigration portals, alongside cross-script name variants and exact Julian-to-Gregorian date conversion.
+- **Interactive web atlas upgrades:** click any documented source to inspect cropped handwriting highlights in the lightbox, and explore exact kinship paths and traditional titles between any two relatives in English, Ukrainian, or Polish.
+- **Polish support and effortless translation:** added Polish README, starter workspace, book builder, kinship terms, and web atlas interface, with all language strings moved out of code into plain JSON files.
+- **Standalone private workspaces and family-first privacy:** store personal research in any local folder outside the studio, keep living relatives fully visible in family books by default, strip GPS metadata from exported photos automatically, and optionally mask living individuals when building public demos.
+
 ## [1.0.0] — Initial Public Release
 
 ### Architecture & Skills Registry

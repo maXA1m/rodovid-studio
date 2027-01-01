@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "rodovid-studio"
-version = "1.0.0"
+version = "1.1.0"
 description = "AI-first, privacy-first genealogy studio: evidence registries, editorial PDF monographs, offline family web atlases, and isolated DNA workflows."
 readme = "README.md"
 license = "MIT"
@@ -22,10 +22,10 @@ rodovid = "engine.cli:main"
 include = ["engine*", "skills*"]
 
 [tool.setuptools.package-data]
-engine = ["fonts/*.ttf", "fonts/OFL.txt"]
-"skills.book_builder" = ["SKILL.md"]
+engine = ["fonts/*.ttf", "fonts/OFL.txt", "i18n/*.json"]
+"skills.book_builder" = ["SKILL.md", "i18n/*.json"]
 "skills.dna" = ["SKILL.md"]
-"skills.family_tree" = ["SKILL.md", "explorer/*"]
+"skills.family_tree" = ["SKILL.md", "explorer/*", "i18n/*.json", "i18n/kinship/*.json"]
 "skills.registry" = ["SKILL.md", "schemas/*.json"]
-"skills.research" = ["SKILL.md"]
+"skills.research" = ["SKILL.md", "data/*.json"]
 "skills.web_atlas" = ["SKILL.md", "templates/*", "i18n/*.json"]

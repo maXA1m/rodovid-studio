@@ -3,12 +3,12 @@
 rodovid-studio — Automated privacy, branch-isolation, and template-parity checker.
 
 Verifies:
-1. No real family case files are tracked on `main` (only cases/_template/ and cases/_template_uk/).
+1. No real family case files are tracked on `main` (only shipped `cases/_template*` templates).
 2. No heavy/generated/secret artifacts (scans/, originals/, exports/, web/, *.pdf, .env, .venv/) are tracked.
 3. .gitignore preserves all mandatory privacy and heavy-artifact rules.
 4. engine/, skills/, and cases/_template* contain no local home paths, API secrets, personal emails,
    DNA kit IDs, raw DNA CSV headers, or optional --forbid terms.
-5. All skills/web_atlas/i18n/*.json files match en.json keys, and cases/_template/ matches cases/_template_uk/.
+5. All co-located i18n/*.json locale bundles match en.json keys, and all cases/_template* dirs have identical layouts.
 """
 import argparse
 import json
@@ -17,6 +17,17 @@ import subprocess
 from pathlib import Path
 
 from engine.paths import REPO_ROOT
+
+ALLOWED_TEMPLATE_DIRS = ("_template", "_template_uk", "_template_pl")
+ALLOWED_TEMPLATE_PREFIXES = tuple(f"cases/{d}/" for d in ALLOWED_TEMPLATE_DIRS)
+
+I18N_DIRS = (
+    "engine/i18n",
+    "skills/family_tree/i18n",
+    "skills/family_tree/i18n/kinship",
+    "skills/book_builder/i18n",
+    "skills/web_atlas/i18n",
+)
 
 REQUIRED_GITIGNORE_LINES = {
     ".venv/",
@@ -32,6 +43,7 @@ REQUIRED_GITIGNORE_LINES = {
     "cases/*",
     "!cases/_template/",
     "!cases/_template_uk/",
+    "!cases/_template_pl/",
 }
 
 FORBIDDEN_TRACKED_RE = re.compile(
@@ -82,7 +94,7 @@ def run_checks(
                     fix_hint=f"Run `git rm --cached {rel}` and verify .gitignore.",
                 )
             if check_main_rules and rel.startswith("cases/"):
-                if not (rel.startswith("cases/_template/") or rel.startswith("cases/_template_uk/")):
+                if not rel.startswith(ALLOWED_TEMPLATE_PREFIXES):
                     add(
                         "private_case_on_main",
                         rel,
@@ -123,7 +135,7 @@ def run_checks(
 
     self_rel = "engine/privacy.py"
     if git_ref and ls.returncode == 0:
-        scan_prefixes = ("engine/", "skills/", "cases/_template/", "cases/_template_uk/")
+        scan_prefixes = ("engine/", "skills/", *ALLOWED_TEMPLATE_PREFIXES)
         if check_main_rules:
             scan_prefixes = (*scan_prefixes, "examples/")
         for rel in tracked:
@@ -139,8 +151,7 @@ def run_checks(
         scan_roots = [
             repo_root / "engine",
             repo_root / "skills",
-            repo_root / "cases" / "_template",
-            repo_root / "cases" / "_template_uk",
+            *(repo_root / "cases" / d for d in ALLOWED_TEMPLATE_DIRS),
         ]
         if check_main_rules:
             scan_roots.append(repo_root / "examples")
@@ -162,15 +173,17 @@ def run_checks(
             rel = fp.relative_to(repo_root).as_posix() if repo_root in fp.resolve().parents else str(fp)
             _scan_text(rel, text)
 
-    # Web atlas i18n key parity
-    i18n_dir = repo_root / "skills" / "web_atlas" / "i18n"
-    en_path = i18n_dir / "en.json"
-    if en_path.is_file():
-        en_keys = set(json.loads(en_path.read_text(encoding="utf-8")).keys())
+    # Co-located i18n JSON key parity across every locale bundle
+    for rel_i18n in I18N_DIRS:
+        i18n_dir = repo_root / rel_i18n
+        en_path = i18n_dir / "en.json"
+        if not en_path.is_file():
+            continue
+        en_keys = set(json.loads(en_path.read_text(encoding="utf-8-sig")).keys())
         for p in sorted(i18n_dir.glob("*.json")):
             if p == en_path:
                 continue
-            other_keys = set(json.loads(p.read_text(encoding="utf-8")).keys())
+            other_keys = set(json.loads(p.read_text(encoding="utf-8-sig")).keys())
             missing = sorted(en_keys - other_keys)
             extra = sorted(other_keys - en_keys)
             if missing or extra:
@@ -178,23 +191,29 @@ def run_checks(
                     "i18n_parity",
                     p.relative_to(repo_root).as_posix(),
                     f"Key mismatch vs en.json (missing={missing}, extra={extra}).",
-                    fix_hint="Sync keys with skills/web_atlas/i18n/en.json.",
+                    fix_hint=f"Sync keys with {rel_i18n}/en.json.",
                 )
 
-    # Template directory parity
+    # Template directory parity across all shipped templates
     t_en = repo_root / "cases" / "_template"
-    t_uk = repo_root / "cases" / "_template_uk"
-    if t_en.is_dir() and t_uk.is_dir():
+    if t_en.is_dir():
         skip_parts = ("exports", "web", "scans", "originals")
         en_files = {p.relative_to(t_en).as_posix() for p in t_en.rglob("*") if p.is_file() and not any(part in skip_parts for part in p.relative_to(t_en).parts)}
-        uk_files = {p.relative_to(t_uk).as_posix() for p in t_uk.rglob("*") if p.is_file() and not any(part in skip_parts for part in p.relative_to(t_uk).parts)}
-        if en_files != uk_files:
-            add(
-                "template_parity",
-                "cases/_template*",
-                f"Template mismatch (only_en={sorted(en_files - uk_files)}, only_uk={sorted(uk_files - en_files)}).",
-                fix_hint="Ensure cases/_template/ and cases/_template_uk/ ship identical file layouts.",
-            )
+        for d_name in ALLOWED_TEMPLATE_DIRS:
+            if d_name == "_template":
+                continue
+            t_other = repo_root / "cases" / d_name
+            if not t_other.is_dir():
+                add("template_missing", f"cases/{d_name}", f"Expected shipped template directory missing: cases/{d_name}")
+                continue
+            other_files = {p.relative_to(t_other).as_posix() for p in t_other.rglob("*") if p.is_file() and not any(part in skip_parts for part in p.relative_to(t_other).parts)}
+            if en_files != other_files:
+                add(
+                    "template_parity",
+                    f"cases/{d_name}",
+                    f"Template mismatch vs _template (only_en={sorted(en_files - other_files)}, only_{d_name}={sorted(other_files - en_files)}).",
+                    fix_hint=f"Ensure cases/_template/ and cases/{d_name}/ ship identical file layouts.",
+                )
 
     return {
         "branch": branch,

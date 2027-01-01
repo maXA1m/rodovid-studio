@@ -15,24 +15,20 @@ import json
 from pathlib import Path
 from typing import Any
 
+from engine.constants import CLAIMS_FILE, DATA_DIR_NAME, PEOPLE_FILE, SOURCE_ORIGINAL, SOURCES_FILE, load_json_file
+
 from .validator import sha256_file
-
-
-def _load_json(path: Path, default: Any) -> Any:
-    if not path.is_file():
-        return default
-    return json.loads(path.read_text(encoding="utf-8-sig"))
 
 
 def build_evidence_catalog(case_dir: Path, out_dir: Path | None = None) -> dict[str, Any]:
     root = Path(case_dir).resolve()
-    data_dir = root / "data"
+    data_dir = root / DATA_DIR_NAME
     target_dir = Path(out_dir).resolve() if out_dir else (root / "exports" / "evidence_db")
     target_dir.mkdir(parents=True, exist_ok=True)
 
-    sources = _load_json(data_dir / "sources.json", [])
-    claims = _load_json(data_dir / "claims.json", [])
-    people = {p["id"]: p.get("display_name", p["id"]) for p in _load_json(data_dir / "people.json", [])}
+    sources = load_json_file(data_dir / SOURCES_FILE, [])
+    claims = load_json_file(data_dir / CLAIMS_FILE, [])
+    people = {p["id"]: p.get("display_name", p["id"]) for p in load_json_file(data_dir / PEOPLE_FILE, [])}
 
     claims_by_source: dict[str, list[dict]] = {}
     for c in claims:
@@ -69,7 +65,7 @@ def build_evidence_catalog(case_dir: Path, out_dir: Path | None = None) -> dict[
                 }
             )
 
-        if s.get("kind") == "original_record" and not files_info:
+        if s.get("kind") == SOURCE_ORIGINAL and not files_info:
             missing_local_scans.append(
                 {
                     "source_id": sid,
