@@ -2,25 +2,14 @@
 
 All notable changes to `rodovid-studio` are documented in this file.
 
-## [1.1.0] — Parallel AI Research, CEE/Post-USSR Pack, Quick-Book & Trilingual JSON i18n
+## [1.1.0] — Instant Books, Regional Archive Tools & Polish Support
 
-### Parallel Multi-Agent Research & Evidence Hardening
-- **Atomic delta patching & locks:** added `rodovid patch <case> delta.json --auto-ids` (file-locked staging, `$temp_id` allocation, full validation & rollback on error) and `rodovid lock claim|release|list` for multi-agent coordination.
-- **Weakest-link planning & archive pacing:** added `rodovid gaps` (ranks unproven links by upstream ancestor blast radius, skips already-logged searches and active locks) and `rodovid archives check|list` with curated portal access/pacing rules.
-- **Evidence integrity & chronology:** added `independence_group` copy-chain checks, normalized `locator_bbox` claim coordinates, biological chronology checks (`impossible_lifespan`, `impossible_parent_age`, `posthumous_parent_gap`), and automatic EXIF/GPS stripping on exported JPEGs.
-- **External private workspaces & family-first privacy:** added `rodovid init --dir <path>` for standalone private directories outside the engine checkout; kept full living relatives' names/dates visible by default in family books and atlases with an opt-in `--hide-living` flag for public demos.
-
-### Flagship Ukraine, Poland, Post-USSR & Diaspora Pack
-- **Historical jurisdiction router (`rodovid jurisdiction`):** routes pre-1918 Ukrainian gubernias, Eastern Galicia, Volhynia, Bukovina/Transcarpathia, Congress/Partition Poland, WWII/repressions, post-USSR archives, and Americas diaspora regions to modern custodians.
-- **Post-USSR & DuckArchive portals:** added `Pamyat Naroda` (`pamyat-naroda.ru`, `obd-memorial.ru`, `podvignaroda.ru`), `DuckArchive Inspector` (`https://inspector.duckarchive.com/en`), `PRA.in.ua`, `Ridni.org`, `Open List / Memorial`, `Yandex Archives`, `Familio`, and `VGD Forum` to `archives_catalog.json` and `cee_jurisdictions.json`.
-- **Cross-script name matrix & dual-calendar dates:** added `rodovid name-variants` (Ukrainian, pre-1918 Cyrillic, KMU, Polish, German/Austrian, Latin, phonetic diaspora spellings + given names & patronymics) and `rodovid dates` (exact JDN Julian ↔ Gregorian conversion across EN/UK/PL).
-- **Unindexed metric-book triage (`rodovid scan-triage`):** slices dense multi-page scans/PDFs into ruler-marked column contact sheets for fast AI transcription and `locator_bbox` capture.
-
-### Books, Web Atlas & Trilingual JSON Localization (`en`, `uk`, `pl`)
-- **One-command monographs (`rodovid quick-book`):** compiles a Palette 4 A4 PDF chronicle directly from any `.ged` file or case directory with `audit-pdf` verification.
-- **Registry-driven book bridge & Web Atlas upgrades:** added `rail_tree_from_registry`, `lifespan_chart_from_registry`, `plate_from_claim`, migration map geographic uncertainty halos, Web Atlas `locator_bbox` Lightbox crops, and interactive EN/UK/PL kinship & weakest-link exploration (`rodovid kinship`, `tree_explorer.js`).
-- **Externalized JSON i18n & Polish (`pl`) support:** moved all hardcoded locale strings out of Python & JS into co-located `i18n/<lang>.json` bundles (`engine/i18n/`, `skills/book_builder/i18n/`, `skills/family_tree/i18n/`, `skills/family_tree/i18n/kinship/`, `skills/web_atlas/i18n/`, `skills/research/data/date_locales.json`), centralized shared domain constants in `engine/constants.py`, added `README.pl.md` and `cases/_template_pl/`, and added `docs/assets/social-preview.png`.
-- **Windows hook reliability:** fixed `pre-push` Python discovery in `engine/hooks.py` to check worktree common `.venv` paths and skip the Windows Store `python3` alias stub.
+- **Instant printable family chronicles:** turn any existing GEDCOM tree or family workspace into a print-ready A4 book with generational diagrams, lifespan timelines, migration maps with geographic uncertainty halos, and a prioritized verification roadmap.
+- **Stronger AI archival research:** coordinate multi-branch investigations safely, prioritize the weakest links in your tree first, slice dense unindexed parish books into readable strips, and catch impossible dates or duplicate source copies automatically.
+- **Ukraine, Poland, Post-USSR, and Diaspora archive toolkit:** routes historical regions to modern custodians across Ukrainian and Polish state archives, Geneteka, Pamyat Naroda, DuckArchive Inspector, PRA, Ridni, Open List, Yandex Archives, Familio, VGD, FamilySearch, Arolsen, and Americas immigration portals, alongside cross-script name variants and exact Julian-to-Gregorian date conversion.
+- **Interactive web atlas upgrades:** click any documented source to inspect cropped handwriting highlights in the lightbox, and explore exact kinship paths and traditional titles between any two relatives in English, Ukrainian, or Polish.
+- **Polish support and effortless translation:** added Polish README, starter workspace, book builder, kinship terms, and web atlas interface, with all language strings moved out of code into plain JSON files.
+- **Standalone private workspaces and family-first privacy:** store personal research in any local folder outside the studio, keep living relatives fully visible in family books by default, strip GPS metadata from exported photos automatically, and optionally mask living individuals when building public demos.
 
 ## [1.0.0] — Initial Public Release
 
