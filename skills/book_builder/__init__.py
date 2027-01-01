@@ -1,9 +1,29 @@
-"""Public facade for the rodovid-studio minimalist editorial PDF book builder."""
+"""Minimalist editorial PDF monograph builder (`IBM Plex Sans`, Palette 4)."""
+from .audit_pdf import audit_pdf
+from .diagrams import (
+    DNIPRO_LONLAT,
+    UA_BORDER_LONLAT,
+    make_convergence_graph,
+    make_lifespan_chart,
+    make_migration_map,
+    make_rail_tree,
+)
+from .layout import (
+    gallery_plate,
+    gallery_plate_pair,
+    gallery_plate_side,
+    medals_showcase,
+    minimal_table,
+    prep_cropped_image,
+    quiet_note,
+)
+from .prologues import FullBleedImage, load_approved_history_blocks, render_history_prologue
+from .quick_book import build_quick_book
+from .registry_bridge import lifespan_chart_from_registry, plate_from_claim, rail_tree_from_registry
 from .styles import (
     ACCENT,
     BODY_INK,
     CONTENT_W,
-    FONTS_DIR,
     HAIRLINE,
     HYP_ACCENT,
     HYP_BAR,
@@ -21,37 +41,12 @@ from .styles import (
     make_styles,
     set_case_dir,
 )
-from .layout import (
-    gallery_plate,
-    gallery_plate_pair,
-    gallery_plate_side,
-    medals_showcase,
-    minimal_table,
-    prep_cropped_image,
-    quiet_note,
-)
-from .diagrams import (
-    DNIPRO_LONLAT,
-    UA_BORDER_LONLAT,
-    WORLD_LAND_LONLAT,
-    make_convergence_graph,
-    make_lifespan_chart,
-    make_migration_map,
-    make_rail_tree,
-)
-from .prologues import (
-    FullBleedImage,
-    load_approved_history_blocks,
-    render_history_prologue,
-)
-from .audit_pdf import audit_pdf
 
 __all__ = [
     "ACCENT",
     "BODY_INK",
     "CONTENT_W",
     "DNIPRO_LONLAT",
-    "FONTS_DIR",
     "FullBleedImage",
     "HAIRLINE",
     "HYP_ACCENT",
@@ -66,12 +61,13 @@ __all__ = [
     "RULE_STRONG",
     "SURFACE_MAP",
     "UA_BORDER_LONLAT",
-    "WORLD_LAND_LONLAT",
     "audit_pdf",
+    "build_quick_book",
     "gallery_plate",
     "gallery_plate_pair",
     "gallery_plate_side",
     "get_case_dir",
+    "lifespan_chart_from_registry",
     "load_approved_history_blocks",
     "make_convergence_graph",
     "make_lifespan_chart",
@@ -81,8 +77,10 @@ __all__ = [
     "make_styles",
     "medals_showcase",
     "minimal_table",
+    "plate_from_claim",
     "prep_cropped_image",
     "quiet_note",
+    "rail_tree_from_registry",
     "render_history_prologue",
     "set_case_dir",
 ]

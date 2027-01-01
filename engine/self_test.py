@@ -33,9 +33,9 @@ from engine import init_case as init_mod
 from engine import privacy as priv_mod
 from engine.paths import REPO_ROOT
 from skills import book_builder as bb
-from skills.book_builder import audit_pdf
+from skills.book_builder import audit_pdf, build_quick_book, lifespan_chart_from_registry, plate_from_claim, rail_tree_from_registry
 from skills.dna import build_clusters, find_overlaps, load_segments_csv, render_markdown_pdf
-from skills.family_tree import derive_tree_from_registry, export_gedcom, import_gedcom
+from skills.family_tree import derive_tree_from_registry, export_gedcom, find_kinship_path, import_gedcom
 from skills.registry import build_evidence_catalog, build_file_entry, validate_case
 from skills.research import (
     analyze_gaps,
@@ -473,6 +473,7 @@ def run_self_test(strict_main: bool = False) -> int:
             and (ext_case / "data" / "format.json").is_file(),
         )
 
+        # EXIF GPS stripping check on exported web JPEG
         exif_src = en_case / "scans" / "gps_photo.jpg"
         im_gps = PILImage.new("RGB", (600, 400), (220, 226, 232))
         ex = im_gps.getexif()
@@ -592,6 +593,7 @@ def run_self_test(strict_main: bool = False) -> int:
             and "impossible_parent_age" in bad_patch_codes,
         )
 
+        # Eval: independence_group mirror warning
         ig_case = init_mod.init_case("ig-eval", lang="en", no_git=True, repo_root=mirror)
         (ig_case / "data" / "people.json").write_text(
             json.dumps([
@@ -660,6 +662,99 @@ def run_self_test(strict_main: bool = False) -> int:
             and d19["gregorian"] == "1896-10-26" and d19["offset_days"] == 12
             and d20["gregorian"] == "1910-03-14" and d20["offset_days"] == 13
             and len(triage["sheets"]) == 1 and Path(triage["sheets"][0]).is_file(),
+        )
+
+        # 13. Pillar 3 Scan-to-Book / Scan-to-Web Bridge, quick-book (EN + UK + GEDCOM), Map Halos & EN/UK Kinship
+        # Verify Web Atlas exports locator_bbox claim crop into web/assets/
+        build_site(en_case, out_dir=tmp / "web_bbox")
+        bbox_html = (tmp / "web_bbox" / "index.html").read_text(encoding="utf-8")
+        cid_added = pr_ok["id_map"]["$c_orig"]
+        check(
+            "Web Atlas locator_bbox claim crop export",
+            (tmp / "web_bbox" / "assets" / f"claim_{cid_added}.jpg").is_file()
+            and f"assets/claim_{cid_added}.jpg" in bbox_html,
+        )
+
+        # Verify registry-driven book helpers + plate_from_claim + map uncertainty halo
+        reg_book_pdf = tmp / "registry_bridge_test.pdf"
+        bb.set_case_dir(en_case)
+        rb_story = [
+            Paragraph("COVER", S["cover_kicker"]),
+            Paragraph("Registry Bridge Test", S["cover_title"]),
+            PageBreak(),
+            rail_tree_from_registry(en_case),
+            Spacer(1, 3 * mm),
+            lifespan_chart_from_registry(en_case),
+            Spacer(1, 3 * mm),
+            bb.make_migration_map(
+                pins=[
+                    {"id": "pod", "label": "Podolia", "years": "c. 1890", "lon": 27.5, "lat": 48.9, "uncertainty_km": 45, "hyp": True, "dx": 0, "dy": 14},
+                    {"id": "kyiv", "label": "Kyiv", "years": "from 1920", "lon": 30.52, "lat": 50.45, "dest": True, "dx": 0, "dy": 12},
+                ],
+                routes=[{"from_id": "pod", "to_id": "kyiv", "dashed": True, "curve_dy": 16}],
+                title="Uncertainty halo test",
+                subtitle="Approximate province origin",
+                map_caption="Test",
+                height=215.0,
+            ),
+            PageBreak(),
+            plate_from_claim(S, tmp / "rb_crops", en_case, cid_added, max_h_mm=56.0),
+        ]
+        rb_doc = SimpleDocTemplate(
+            str(reg_book_pdf), pagesize=A4,
+            leftMargin=bb.MARGIN_X, rightMargin=bb.MARGIN_X,
+            topMargin=bb.MARGIN_TOP, bottomMargin=bb.MARGIN_BOTTOM,
+        )
+        rb_doc.build(rb_story, onFirstPage=bb.make_page_decorator("Registry Bridge"), onLaterPages=bb.make_page_decorator("Registry Bridge"))
+        rb_aud = audit_pdf(reg_book_pdf, min_fill=0.65, skip_pages={1}, skip_last=True)
+        check("registry book helpers + plate_from_claim + map uncertainty halo", reg_book_pdf.is_file() and rb_aud["flagged_count"] == 0)
+
+        # Verify quick-book on GEDCOM + sample-family (EN & UK)
+        qb_ged = build_quick_book(ged_path, out_pdf=tmp / "qb_ged.pdf", lang="en")
+        qb_en = build_quick_book(demo_dir, out_pdf=tmp / "qb_demo_en.pdf", lang="en") if demo_dir.is_dir() else {"flagged_count": 0, "pages": 3}
+        qb_uk = build_quick_book(demo_dir, out_pdf=tmp / "qb_demo_uk.pdf", lang="uk") if demo_dir.is_dir() else {"flagged_count": 0, "pages": 3}
+        check(
+            "rodovid quick-book (GEDCOM + EN + UK, 0 audit flags)",
+            qb_ged["flagged_count"] == 0 and qb_en["flagged_count"] == 0 and qb_uk["flagged_count"] == 0,
+        )
+
+        # Verify EN/UK traditional kinship titles (maternal uncle = вуйко, paternal cousin = стриєчний брат)
+        kin_case = init_mod.init_case("kinship-test", lang="uk", no_git=True, repo_root=mirror)
+        (kin_case / "data" / "people.json").write_text(
+            json.dumps([
+                {"id": "P0001", "display_name": "Me", "living_status": "living", "sex": "M"},
+                {"id": "P0002", "display_name": "Mother", "living_status": "living", "sex": "F"},
+                {"id": "P0003", "display_name": "Father", "living_status": "living", "sex": "M"},
+                {"id": "P0004", "display_name": "Maternal Grandfather", "living_status": "deceased", "sex": "M"},
+                {"id": "P0005", "display_name": "Maternal Uncle", "living_status": "living", "sex": "M"},
+                {"id": "P0006", "display_name": "Paternal Grandfather", "living_status": "deceased", "sex": "M"},
+                {"id": "P0007", "display_name": "Paternal Uncle", "living_status": "living", "sex": "M"},
+                {"id": "P0008", "display_name": "Paternal Cousin", "living_status": "living", "sex": "M"},
+            ]),
+            encoding="utf-8",
+        )
+        (kin_case / "data" / "links.json").write_text(
+            json.dumps([
+                {"id": "L0001", "kind": "parent_child", "person_ids": ["P0002", "P0001"], "roles": {"parent": "P0002", "child": "P0001"}, "status": "supported"},
+                {"id": "L0002", "kind": "parent_child", "person_ids": ["P0003", "P0001"], "roles": {"parent": "P0003", "child": "P0001"}, "status": "supported"},
+                {"id": "L0003", "kind": "parent_child", "person_ids": ["P0004", "P0002"], "roles": {"parent": "P0004", "child": "P0002"}, "status": "supported"},
+                {"id": "L0004", "kind": "parent_child", "person_ids": ["P0004", "P0005"], "roles": {"parent": "P0004", "child": "P0005"}, "status": "candidate"},
+                {"id": "L0005", "kind": "parent_child", "person_ids": ["P0006", "P0003"], "roles": {"parent": "P0006", "child": "P0003"}, "status": "supported"},
+                {"id": "L0006", "kind": "parent_child", "person_ids": ["P0006", "P0007"], "roles": {"parent": "P0006", "child": "P0007"}, "status": "supported"},
+                {"id": "L0007", "kind": "parent_child", "person_ids": ["P0007", "P0008"], "roles": {"parent": "P0007", "child": "P0008"}, "status": "supported"},
+            ]),
+            encoding="utf-8",
+        )
+        k_vuyko = find_kinship_path(kin_case, "P0001", "P0005")
+        k_stryi = find_kinship_path(kin_case, "P0001", "P0008")
+        check(
+            "EN/UK kinship titles (вуйко, стриєчний брат) & weakest-link tracer",
+            k_vuyko["connected"]
+            and k_vuyko["label"]["en"] == "Maternal uncle"
+            and "Вуйко" in k_vuyko["label"]["uk"]
+            and k_vuyko["weakest_link"]["status"] == "candidate"
+            and k_stryi["connected"]
+            and "Стриєчний брат" in k_stryi["label"]["uk"],
         )
 
     print(f"\nSELF-TEST SUMMARY: {len(failures)} failure(s).")

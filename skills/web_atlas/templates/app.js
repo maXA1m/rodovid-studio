@@ -118,6 +118,8 @@
   const treeApi = window.RodovidTreeExplorer
     ? window.RodovidTreeExplorer.mount({
         tree: D.tree,
+        kinship: D.kinship,
+        lang: UI.lang || "en",
         t,
         section: $("#tree"),
         tabsEl: $("#tree-tabs"),
@@ -348,10 +350,26 @@
       if (s.locator) mid.appendChild(el("div", "source-loc", s.locator));
       row.appendChild(mid);
       const href = safeExternalUrl(s.url);
-      if (href) {
-        const a = el("a", "source-open", t("src_open"));
-        a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer";
-        row.appendChild(a);
+      const crops = Array.isArray(s.crops) ? s.crops : [];
+      if (crops.length || href) {
+        const actions = el("div", "source-actions");
+        if (crops.length) {
+          const cropList = crops.map((c) => ({
+            src: c.src,
+            cap: [s.title, c.locator, c.text].filter(Boolean).join(" — "),
+          }));
+          const cb = el("button", "source-crop-btn", t("src_view_crop"));
+          cb.type = "button";
+          cb.setAttribute("aria-label", `${t("src_view_crop")}: ${s.title || s.id}`);
+          cb.addEventListener("click", () => openLightbox(cropList[0].src, cropList[0].cap, cropList, 0));
+          actions.appendChild(cb);
+        }
+        if (href) {
+          const a = el("a", "source-open", t("src_open"));
+          a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer";
+          actions.appendChild(a);
+        }
+        row.appendChild(actions);
       } else {
         row.appendChild(el("span", "source-loc", s.id));
       }

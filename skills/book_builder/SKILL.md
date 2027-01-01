@@ -40,7 +40,8 @@ Keep history strictly separated from family biography as a **strictly 1.00-page*
 ## 4. Python API (`from skills.book_builder import ...`)
 Always call `set_case_dir(CASE_DIR)` before loading images or history blocks.
 - **Typography & layout (`styles.py`, `layout.py`):** `make_styles`, `make_page_decorator`, `minimal_table`, `quiet_note`, `gallery_plate` (Glacial Ice Band `highlight_boxes`, `show_ref=False` in prose), `gallery_plate_side`, `gallery_plate_pair`, `medals_showcase`.
-- **Vector diagrams (`diagrams.py`):** `make_rail_tree`, `make_lifespan_chart` (use `open_end=True` for "after YYYY" instead of faking death dates), `make_convergence_graph`, `make_migration_map` (auto-detects Ukraine or global graticule; pass `border_lonlat` for custom regions).
+- **Vector diagrams (`diagrams.py`):** `make_rail_tree`, `make_lifespan_chart` (use `open_end=True` for "after YYYY" instead of faking death dates), `make_convergence_graph`, `make_migration_map` (auto-detects Ukraine or global graticule; pass `border_lonlat` for custom regions and `uncertainty_km` / `approx=True` on pins for dashed Glacial Ice geographic uncertainty halos).
+- **Registry-driven helpers (`registry_bridge.py`, `quick_book.py`):** `rail_tree_from_registry`, `lifespan_chart_from_registry`, `plate_from_claim` (auto-crops & highlights `claims.json` `locator_bbox`), and `rodovid quick-book <tree.ged|case_dir>` for instant A4 monographs without writing Python boilerplate.
 - **Prologues (`prologues.py`):** `load_approved_history_blocks`, `render_history_prologue`.
 
 ## 5. Mandatory Post-Build PDF Audit

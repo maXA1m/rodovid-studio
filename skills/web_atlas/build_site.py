@@ -15,10 +15,10 @@ import re
 import shutil
 from pathlib import Path
 
-from PIL import Image
-
 from engine.editions import save_clean_jpeg
 from skills.family_tree.graph import derive_tree_from_registry
+from skills.family_tree.kinship import export_kinship_graph
+from skills.research.paleography import render_claim_snippet
 
 SKILL_DIR = Path(__file__).resolve().parent
 REPO_ROOT = SKILL_DIR.parent.parent
@@ -124,6 +124,7 @@ def build_site(
 
     people = load_json(case_dir / "data" / "people.json", [])
     sources = load_json(case_dir / "data" / "sources.json", [])
+    claims = load_json(case_dir / "data" / "claims.json", [])
     web_cfg = load_json(case_dir / "web_config.json", {})
     lang = lang or web_cfg.get("lang") or "en"
     ui = load_ui(lang)
@@ -225,18 +226,55 @@ def build_site(
         if save_web_jpg(src_img, assets_out / dst_name, max_w=420, q=90):
             medals.append({"id": mid, "name": m.get("name", ""), "recipients": m.get("recipients", ""), "src": f"assets/{dst_name}"})
 
+    # Index optional locator_bbox handwriting crops per non-excluded source (forbid_dna=True)
+    source_scan_by_id: dict[str, Path] = {}
+    for s in sources:
+        sid = s.get("id", "")
+        hay = (s.get("title", "") + " " + s.get("locator", "") + " " + s.get("provenance", "")).lower()
+        if not sid or (excl and any(tok in hay for tok in excl)):
+            continue
+        for fobj in s.get("files") or []:
+            sf = _safe_case_file(case_dir, fobj.get("path", ""), forbid_dna=True)
+            if sf is not None:
+                source_scan_by_id[sid] = sf
+                break
+
+    crops_by_source: dict[str, list[dict]] = {}
+    used_crop_ids: set[str] = set()
+    for c in claims:
+        if not isinstance(c, dict):
+            continue
+        sid = c.get("source_id", "")
+        bbox = c.get("locator_bbox")
+        scan_p = source_scan_by_id.get(sid)
+        if not (scan_p and isinstance(bbox, list) and len(bbox) == 4):
+            continue
+        cid = _safe_id(c.get("id", "claim"), "claim", used_crop_ids)
+        dst_name = f"claim_{cid}.jpg"
+        if render_claim_snippet(scan_p, bbox, assets_out / dst_name):
+            crops_by_source.setdefault(sid, []).append({
+                "id": cid,
+                "src": f"assets/{dst_name}",
+                "locator": c.get("locator", ""),
+                "text": c.get("text_as_written", ""),
+            })
+
     clean_sources = []
     for s in sources:
         hay = (s.get("title", "") + " " + s.get("locator", "") + " " + s.get("provenance", "")).lower()
         if excl and any(tok in hay for tok in excl):
             continue
-        clean_sources.append({
-            "id": s.get("id", ""),
+        sid = s.get("id", "")
+        entry = {
+            "id": sid,
             "kind": s.get("kind", "original_record"),
             "title": s.get("title", ""),
             "locator": s.get("locator", ""),
             "url": _safe_url(s.get("url")),
-        })
+        }
+        if crops_by_source.get(sid):
+            entry["crops"] = crops_by_source[sid]
+        clean_sources.append(entry)
     clean_sources.extend(history_sources)
 
     # Single source of truth: auto-derive family tree from data/ when web_config omits `tree`
@@ -249,6 +287,10 @@ def build_site(
             lang=lang,
         )
 
+    kinship_graph = export_kinship_graph(case_dir, lang=lang, hide_living=hide_living)
+    if len(kinship_graph.get("nodes", {})) < 2 or not kinship_graph.get("edges"):
+        kinship_graph = {}
+
     payload = {
         "ui": ui,
         "book_labels": web_cfg.get("book_labels", {}),
@@ -258,6 +300,7 @@ def build_site(
         "gallery": gallery,
         "medals": medals,
         "tree": tree_cfg,
+        "kinship": kinship_graph,
         "sources": clean_sources,
     }
 

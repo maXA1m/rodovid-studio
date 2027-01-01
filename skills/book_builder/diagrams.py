@@ -591,6 +591,17 @@ def make_migration_map(
 
     for _, p in pin_map.items():
         col = HYP_ACCENT if p.get("hyp") else ACCENT
+        # Optional geographic uncertainty halo (dashed Glacial Ice circle for province/gubernia-level origins)
+        unc_km = p.get("uncertainty_km")
+        if unc_km or p.get("approx"):
+            r_pt = 16.0
+            if unc_km and "lon" in p and "lat" in p:
+                d_lat = float(unc_km) / 111.0
+                _, sy_off = proj(p["lon"], p["lat"] + d_lat)
+                r_pt = max(9.0, min(34.0, abs(sy_off - p["sy"])))
+            halo = Circle(p["sx"], p["sy"], r_pt, fillColor=HYP_BG, strokeColor=HYP_ACCENT, strokeWidth=0.75)
+            halo.strokeDashArray = [2.6, 2.2]
+            d.add(halo)
         if p.get("dest", False):
             d.add(Circle(p["sx"], p["sy"], 4.2, fillColor=col, strokeColor=colors.white, strokeWidth=1.3))
         else:

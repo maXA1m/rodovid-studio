@@ -1290,6 +1290,72 @@ dialog::backdrop {
   background: var(--ice-bg);
 }
 
+.inspector-kinship {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: 0 0 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--hairline);
+}
+.kinship-select {
+  width: 100%;
+  font-family: inherit;
+  font-size: 0.82rem;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  padding: 6px 10px;
+  cursor: pointer;
+}
+.kinship-select:hover { border-color: var(--rule); }
+.kinship-result {
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+}
+.kinship-result[hidden] { display: none; }
+.kinship-title {
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--ink);
+}
+.kinship-meta {
+  font-size: 0.76rem;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.kinship-meta.hyp { color: var(--ice); }
+
+.source-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.source-crop-btn {
+  border: 1px solid var(--ice-soft);
+  background: var(--ice-bg);
+  color: var(--slate);
+  border-radius: 999px;
+  padding: 4px 11px;
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.source-crop-btn:hover {
+  border-color: var(--ice);
+  background: var(--bg);
+}
+
+dialog:modal { overscroll-behavior: contain; }
+dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
+
 @media (max-width: 960px) {
   .bento-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tree-shell, .dual-cards { grid-template-columns: 1fr; }

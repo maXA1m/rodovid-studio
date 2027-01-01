@@ -15,9 +15,11 @@ Commands:
     rodovid name-variants <surname> [--given ...] [--patronymic ...] [--json]
     rodovid dates <YYYY-MM-DD> [--from julian|gregorian] [--json]
     rodovid scan-triage <input> --out <dir> [--crop-cols x0,x1] [--json]
-    rodovid build-site <case_dir> [--lang ...] [--out ...] [--no-pdfs] [--hide-living]
+    rodovid quick-book <gedcom_or_case> [--lang en|uk] [--out ...] [--hide-living]
     rodovid audit-pdf <pdf_path...> [--min-fill 0.65] [--forbid ...] [--json]
+    rodovid build-site <case_dir> [--lang ...] [--out ...] [--no-pdfs] [--hide-living]
     rodovid gedcom export|import ...
+    rodovid kinship <case_dir> <from_id> <to_id> [--json]
     rodovid dna-cluster|dna-segments|dna-report ...
     rodovid check-privacy [--strict-main] [--ref ...] [--json]
     rodovid install-hooks [--force]
@@ -70,12 +72,16 @@ def main(argv: list[str] | None = None) -> int:
         from skills.research.dates import main as fn
     elif cmd == "scan-triage":
         from skills.research.paleography import main as fn
+    elif cmd == "quick-book":
+        from skills.book_builder.quick_book import main as fn
     elif cmd == "build-site":
         from skills.web_atlas.build_site import main as fn
     elif cmd == "audit-pdf":
         from skills.book_builder.audit_pdf import main as fn
     elif cmd == "gedcom":
         from skills.family_tree.gedcom import main as fn
+    elif cmd == "kinship":
+        from skills.family_tree.kinship import main as fn
     elif cmd == "dna-cluster":
         from skills.dna.cluster import main as fn
     elif cmd == "dna-segments":
