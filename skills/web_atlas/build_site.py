@@ -15,7 +15,17 @@ import re
 import shutil
 from pathlib import Path
 
-from engine.editions import save_clean_jpeg
+from engine.constants import (
+    CLAIMS_FILE,
+    DATA_DIR_NAME,
+    PEOPLE_FILE,
+    SOURCE_HISTORY_WEB,
+    SOURCE_ORIGINAL,
+    SOURCES_FILE,
+    load_json_file,
+)
+from engine.editions import default_exclude_keywords, save_clean_jpeg
+from engine.i18n_loader import load_locale
 from skills.family_tree.graph import derive_tree_from_registry
 from skills.family_tree.kinship import export_kinship_graph
 from skills.research.paleography import render_claim_snippet
@@ -39,23 +49,13 @@ GITHUB_ICON_SVG = (
 )
 
 
-DEFAULT_EXCLUDE_KEYWORDS = ("dna", "днк", "private", "приватн")
+DEFAULT_EXCLUDE_KEYWORDS = default_exclude_keywords()
 SAFE_SLUG_RE = re.compile(r"[^A-Za-z0-9_-]+")
-
-
-def load_json(path: Path, default):
-    if not path.is_file():
-        return default
-    return json.loads(path.read_text(encoding="utf-8-sig"))
 
 
 def load_ui(lang: str) -> dict:
     """English is the base; the requested language overrides it key by key."""
-    ui = load_json(I18N_DIR / "en.json", {})
-    if lang != "en":
-        ui.update(load_json(I18N_DIR / f"{lang}.json", {}))
-    ui["lang"] = lang
-    return ui
+    return load_locale(I18N_DIR, lang)
 
 
 def _safe_case_file(case_dir: Path, rel_path: str, forbid_dna: bool = True) -> Path | None:
@@ -122,10 +122,10 @@ def build_site(
         for f in ENGINE_FONTS.glob("*.ttf"):
             shutil.copy2(f, fonts_out / f.name)
 
-    people = load_json(case_dir / "data" / "people.json", [])
-    sources = load_json(case_dir / "data" / "sources.json", [])
-    claims = load_json(case_dir / "data" / "claims.json", [])
-    web_cfg = load_json(case_dir / "web_config.json", {})
+    people = load_json_file(case_dir / DATA_DIR_NAME / PEOPLE_FILE, [])
+    sources = load_json_file(case_dir / DATA_DIR_NAME / SOURCES_FILE, [])
+    claims = load_json_file(case_dir / DATA_DIR_NAME / CLAIMS_FILE, [])
+    web_cfg = load_json_file(case_dir / "web_config.json", {})
     lang = lang or web_cfg.get("lang") or "en"
     ui = load_ui(lang)
 
@@ -162,7 +162,7 @@ def build_site(
     blocks_dir = case_dir / "history_blocks"
     if blocks_dir.exists():
         for p in sorted(blocks_dir.glob("*.json")):
-            b = load_json(p, {})
+            b = load_json_file(p, {})
             if not b.get("approved_by_user"):
                 continue
             hid = _safe_id(b.get("id", p.stem), p.stem, used_hist_ids)
@@ -180,7 +180,7 @@ def build_site(
                 clean_block_sources.append({**s, "url": s_url})
                 history_sources.append({
                     "id": f"H-{hid[:5]}-{idx}",
-                    "kind": "history_web",
+                    "kind": SOURCE_HISTORY_WEB,
                     "title": f"{s.get('publisher', '')}: {s.get('title', '')}".strip(": "),
                     "locator": t_str,
                     "url": s_url,
@@ -267,7 +267,7 @@ def build_site(
         sid = s.get("id", "")
         entry = {
             "id": sid,
-            "kind": s.get("kind", "original_record"),
+            "kind": s.get("kind", SOURCE_ORIGINAL),
             "title": s.get("title", ""),
             "locator": s.get("locator", ""),
             "url": _safe_url(s.get("url")),

@@ -16,19 +16,25 @@ from collections import deque
 from pathlib import Path
 from typing import Any
 
+from engine.constants import (
+    CLAIMS_FILE,
+    DATA_DIR_NAME,
+    LINK_PARENT_CHILD,
+    LINKS_FILE,
+    LIVING_STATUS_DECEASED,
+    LIVING_STATUS_UNKNOWN,
+    PEOPLE_FILE,
+    SEARCHES_FILE,
+    SOURCE_TREE_ASSERTION,
+    SOURCES_FILE,
+    STATUS_ACCEPTED_WORKING,
+    STATUS_CANDIDATE,
+    STATUS_REJECTED,
+    UNPROVEN_LINK_STATUSES,
+    load_json_file,
+    load_jsonl_file,
+)
 from skills.research.locks import list_locks
-
-
-def _load_json(path: Path, default: Any) -> Any:
-    if not path.is_file():
-        return default
-    return json.loads(path.read_text(encoding="utf-8-sig"))
-
-
-def _load_jsonl(path: Path) -> list[dict[str, Any]]:
-    if not path.is_file():
-        return []
-    return [json.loads(ln) for ln in path.read_text(encoding="utf-8-sig").splitlines() if ln.strip()]
 
 
 def _count_upstream_ancestors(start_pid: str, parents_of: dict[str, list[str]]) -> int:
@@ -46,7 +52,7 @@ def _count_upstream_ancestors(start_pid: str, parents_of: dict[str, list[str]]) 
 
 def _link_strength_rank(lnk: dict[str, Any], sources_by_id: dict[str, dict], claims_by_id: dict[str, dict]) -> tuple[int, str, int]:
     """Return (weakness_severity, reason, independent_group_count). Higher severity = weaker link."""
-    status = lnk.get("status", "candidate")
+    status = lnk.get("status", STATUS_CANDIDATE)
     cids = lnk.get("claim_ids") or []
     groups = set()
     all_tree = bool(cids)
@@ -58,12 +64,12 @@ def _link_strength_rank(lnk: dict[str, Any], sources_by_id: dict[str, dict], cla
         if not s:
             continue
         groups.add(s.get("independence_group") or s["id"])
-        if s.get("kind") != "tree_assertion":
+        if s.get("kind") != SOURCE_TREE_ASSERTION:
             all_tree = False
 
-    if status in ("candidate", "unresolved"):
+    if status in UNPROVEN_LINK_STATUSES:
         return (3, f"Unproven {status} link", len(groups))
-    if status == "accepted_working":
+    if status == STATUS_ACCEPTED_WORKING:
         return (2, "Accepted working link awaiting primary proof", len(groups))
     rel_lvl = (lnk.get("relationship_confidence") or {}).get("level", "")
     id_lvl = (lnk.get("identity_confidence") or {}).get("level", "")
@@ -78,12 +84,12 @@ def _link_strength_rank(lnk: dict[str, Any], sources_by_id: dict[str, dict], cla
 
 def analyze_gaps(case_dir: Path) -> dict[str, Any]:
     root = Path(case_dir).resolve()
-    data_dir = root / "data"
-    people_list = _load_json(data_dir / "people.json", [])
-    links_list = _load_json(data_dir / "links.json", [])
-    claims_list = _load_json(data_dir / "claims.json", [])
-    sources_list = _load_json(data_dir / "sources.json", [])
-    searches = _load_jsonl(data_dir / "searches.jsonl")
+    data_dir = root / DATA_DIR_NAME
+    people_list = load_json_file(data_dir / PEOPLE_FILE, [])
+    links_list = load_json_file(data_dir / LINKS_FILE, [])
+    claims_list = load_json_file(data_dir / CLAIMS_FILE, [])
+    sources_list = load_json_file(data_dir / SOURCES_FILE, [])
+    searches = load_jsonl_file(data_dir / SEARCHES_FILE)
     active_locks = list_locks(root)
 
     people = {p["id"]: p for p in people_list if isinstance(p, dict) and p.get("id")}
@@ -93,9 +99,9 @@ def analyze_gaps(case_dir: Path) -> dict[str, Any]:
     parents_of: dict[str, list[str]] = {pid: [] for pid in people}
     pc_links: list[dict[str, Any]] = []
     for lnk in links_list:
-        if not isinstance(lnk, dict) or lnk.get("status") == "rejected":
+        if not isinstance(lnk, dict) or lnk.get("status") == STATUS_REJECTED:
             continue
-        if lnk.get("kind") == "parent_child":
+        if lnk.get("kind") == LINK_PARENT_CHILD:
             roles = lnk.get("roles") or {}
             par, ch = roles.get("parent"), roles.get("child")
             if par in people and ch in people and par != ch:
@@ -159,7 +165,7 @@ def analyze_gaps(case_dir: Path) -> dict[str, Any]:
             brick_walls.append({
                 "person_id": pid,
                 "display_name": p.get("display_name", pid),
-                "living_status": p.get("living_status", "unknown"),
+                "living_status": p.get("living_status", LIVING_STATUS_UNKNOWN),
                 "birth_year": p.get("birth_year"),
                 "birth_place": p.get("birth_place", ""),
                 "known_parents": known_parents,
@@ -169,7 +175,7 @@ def analyze_gaps(case_dir: Path) -> dict[str, Any]:
 
     brick_walls.sort(
         key=lambda x: (
-            0 if x["living_status"] == "deceased" else 1,
+            0 if x["living_status"] == LIVING_STATUS_DECEASED else 1,
             x["birth_year"] if isinstance(x["birth_year"], int) else 9999,
             x["person_id"],
         )
@@ -187,7 +193,7 @@ def analyze_gaps(case_dir: Path) -> dict[str, Any]:
                 "skip_already_searched": wl["already_searched_repos"],
             })
     for bw in brick_walls:
-        if bw["living_status"] == "deceased" and not bw["locked_by"]:
+        if bw["living_status"] == LIVING_STATUS_DECEASED and not bw["locked_by"]:
             recommended_wave.append({
                 "kind": "extend_brick_wall",
                 "target_id": bw["person_id"],

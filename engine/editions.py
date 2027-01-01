@@ -16,12 +16,26 @@ from typing import Any
 
 from PIL import Image
 
-YEAR_RE = re.compile(r"\b(1[0-9]{3}|20\d{2})\b")
+from engine.constants import LIVING_STATUS_DECEASED, LIVING_STATUS_LIVING, LIVING_STATUS_UNKNOWN
+from engine.i18n_loader import collect_locale_keywords, load_locale
 
-PLACEHOLDER_NAME = {
-    "en": "Living Relative",
-    "uk": "Живий родич",
-}
+YEAR_RE = re.compile(r"\b(1[0-9]{3}|20\d{2})\b")
+I18N_DIR = Path(__file__).resolve().parent / "i18n"
+MAX_PLAUSIBLE_LIFESPAN_YEARS = 110
+REDACTED_PERSON_FIELDS: tuple[str, ...] = (
+    "birth_year",
+    "death_year",
+    "birth_place",
+    "place",
+    "years",
+    "notes",
+    "name_variants",
+)
+
+
+def default_exclude_keywords() -> tuple[str, ...]:
+    """Return lowercase source/PDF exclusion keywords aggregated across all `engine/i18n/*.json` locales."""
+    return collect_locale_keywords(I18N_DIR, "exclude_keywords")
 
 
 def extract_year(value: Any) -> int | None:
@@ -40,23 +54,23 @@ def is_person_hidden(person: dict[str, Any], hide_living: bool = False, ref_year
         return False
     if person.get("public_consent") is True:
         return False
-    status = person.get("living_status", "unknown")
-    if status == "living":
+    status = person.get("living_status", LIVING_STATUS_UNKNOWN)
+    if status == LIVING_STATUS_LIVING:
         return True
-    if status == "deceased":
+    if status == LIVING_STATUS_DECEASED:
         return False
     # `unknown`: conservatively hide unless death_year is present or birth_year > 110 years ago
     if extract_year(person.get("death_year")) is not None:
         return False
     by = extract_year(person.get("birth_year"))
     now_yr = ref_year or dt.date.today().year
-    if by is not None and (now_yr - by) > 110:
+    if by is not None and (now_yr - by) > MAX_PLAUSIBLE_LIFESPAN_YEARS:
         return False
     return True
 
 
 def placeholder_name(lang: str = "en") -> str:
-    return PLACEHOLDER_NAME.get(lang, PLACEHOLDER_NAME["en"])
+    return str(load_locale(I18N_DIR, lang).get("living_relative", "Living Relative"))
 
 
 def mask_person(person: dict[str, Any], lang: str = "en", hide_living: bool = False) -> dict[str, Any]:
@@ -68,8 +82,8 @@ def mask_person(person: dict[str, Any], lang: str = "en", hide_living: bool = Fa
     out["display_name"] = ph
     out["role"] = ph
     out["_redacted"] = True
-    for k in ("birth_year", "death_year", "birth_place", "place", "years", "notes", "name_variants"):
-        out.pop(k, None)
+    for field in REDACTED_PERSON_FIELDS:
+        out.pop(field, None)
     return out
 
 

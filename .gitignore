@@ -37,3 +37,4 @@ examples/*/web/
 cases/*
 !cases/_template/
 !cases/_template_uk/
+!cases/_template_pl/

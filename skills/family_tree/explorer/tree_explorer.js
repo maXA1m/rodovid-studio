@@ -23,22 +23,32 @@ window.RodovidTreeExplorer = (function () {
     return s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
   }
 
-  function describeKinship(steps, nodes, lang) {
-    const isUk = lang === "uk";
-    if (!steps.length) return isUk ? "Та сама особа" : "Same person";
+  function fmt(tpl, vars) {
+    return String(tpl || "").replace(/\{(\w+)\}/g, (_, k) => (vars[k] !== undefined ? String(vars[k]) : ""));
+  }
+
+  function greatPrefixes(count, terms) {
+    const rep = terms.great_repeat_token || "";
+    if (rep) {
+      const raw = rep.repeat(Math.max(1, count));
+      return { prefix: capFirst(raw), prefix_lower: raw };
+    }
+    const p = count === 1 ? (terms.great_one || "Great-") : fmt(terms.great_nth_tpl || "{ord} great-", { ord: ordinalEn(count) });
+    return { prefix: p, prefix_lower: p.toLowerCase() };
+  }
+
+  function describeKinship(steps, nodes, terms) {
+    const T = terms || {};
+    if (!steps.length) return T.same_person || "Same person";
     const target = nodes[steps[steps.length - 1].to] || {};
     const sex = (target.sex || "").toUpperCase();
     const dirs = steps.map((s) => s.dir);
 
     if (dirs.length === 1 && dirs[0] === "spouse") {
-      if (sex === "M") return isUk ? "Чоловік" : "Husband";
-      if (sex === "F") return isUk ? "Дружина" : "Wife";
-      return isUk ? "Подружжя" : "Spouse";
+      return sex === "M" ? (T.husband || "Husband") : sex === "F" ? (T.wife || "Wife") : (T.spouse || "Spouse");
     }
     if (dirs.length === 1 && dirs[0] === "sibling") {
-      if (sex === "M") return isUk ? "Брат" : "Brother";
-      if (sex === "F") return isUk ? "Сестра" : "Sister";
-      return isUk ? "Брат / Сестра" : "Sibling";
+      return sex === "M" ? (T.brother || "Brother") : sex === "F" ? (T.sister || "Sister") : (T.sibling || "Sibling");
     }
 
     if (dirs.every((d) => d === "up" || d === "down" || d === "sibling")) {
@@ -54,67 +64,56 @@ window.RodovidTreeExplorer = (function () {
         const down = dirs.filter((d) => d === "down").length + (hasSib ? 1 : 0);
 
         if (down === 0 && up > 0) {
-          if (up === 1) return sex === "M" ? (isUk ? "Батько" : "Father") : sex === "F" ? (isUk ? "Мати" : "Mother") : (isUk ? "Один із батьків" : "Parent");
-          if (up === 2) return sex === "M" ? (isUk ? "Дід" : "Grandfather") : sex === "F" ? (isUk ? "Баба" : "Grandmother") : (isUk ? "Дід / Баба" : "Grandparent");
-          const g = up - 2;
-          const enP = g === 1 ? "Great-" : ordinalEn(g) + " great-";
-          const ukP = "пра".repeat(g);
-          if (sex === "M") return isUk ? capFirst(ukP + "дід") : enP + "grandfather";
-          if (sex === "F") return isUk ? capFirst(ukP + "баба") : enP + "grandmother";
-          return isUk ? capFirst(ukP + "дід / " + ukP + "баба") : enP + "grandparent";
+          if (up === 1) return sex === "M" ? T.father : sex === "F" ? T.mother : T.parent;
+          if (up === 2) return sex === "M" ? T.grandfather : sex === "F" ? T.grandmother : T.grandparent;
+          const gp = greatPrefixes(up - 2, T);
+          const k = sex === "M" ? "great_grandfather_tpl" : sex === "F" ? "great_grandmother_tpl" : "great_grandparent_tpl";
+          return fmt(T[k], gp);
         }
         if (up === 0 && down > 0) {
-          if (down === 1) return sex === "M" ? (isUk ? "Син" : "Son") : sex === "F" ? (isUk ? "Донька" : "Daughter") : (isUk ? "Дитина" : "Child");
-          if (down === 2) return sex === "M" ? (isUk ? "Онук" : "Grandson") : sex === "F" ? (isUk ? "Онука" : "Granddaughter") : (isUk ? "Онук / Онука" : "Grandchild");
-          const g = down - 2;
-          const enP = g === 1 ? "Great-" : ordinalEn(g) + " great-";
-          const ukP = "пра".repeat(g);
-          if (sex === "M") return isUk ? capFirst(ukP + "онук") : enP + "grandson";
-          if (sex === "F") return isUk ? capFirst(ukP + "онука") : enP + "granddaughter";
-          return isUk ? capFirst(ukP + "онук / " + ukP + "онука") : enP + "grandchild";
+          if (down === 1) return sex === "M" ? T.son : sex === "F" ? T.daughter : T.child;
+          if (down === 2) return sex === "M" ? T.grandson : sex === "F" ? T.granddaughter : T.grandchild;
+          const gp = greatPrefixes(down - 2, T);
+          const k = sex === "M" ? "great_grandson_tpl" : sex === "F" ? "great_granddaughter_tpl" : "great_grandchild_tpl";
+          return fmt(T[k], gp);
         }
         if (up === 1 && down === 1) {
-          return sex === "M" ? (isUk ? "Брат" : "Brother") : sex === "F" ? (isUk ? "Сестра" : "Sister") : (isUk ? "Брат / Сестра" : "Sibling");
+          return sex === "M" ? T.brother : sex === "F" ? T.sister : T.sibling;
         }
         const firstPar = steps[0].dir === "up" ? (nodes[steps[0].to] || {}) : {};
         const side = (firstPar.sex || "").toUpperCase();
 
         if (up === 2 && down === 1) {
-          if (sex === "M") {
-            if (side === "F") return isUk ? "Вуйко (дядько по матері)" : "Maternal uncle";
-            if (side === "M") return isUk ? "Стрийко (дядько по батькові)" : "Paternal uncle";
-            return isUk ? "Дядько" : "Uncle";
-          }
-          if (sex === "F") {
-            if (side === "F") return isUk ? "Тітка по матері" : "Maternal aunt";
-            if (side === "M") return isUk ? "Тітка по батькові (стрийна)" : "Paternal aunt";
-            return isUk ? "Тітка" : "Aunt";
-          }
-          return isUk ? "Дядько / Тітка" : "Aunt / Uncle";
+          if (sex === "M") return side === "F" ? T.maternal_uncle : side === "M" ? T.paternal_uncle : T.uncle;
+          if (sex === "F") return side === "F" ? T.maternal_aunt : side === "M" ? T.paternal_aunt : T.aunt;
+          return T.aunt_uncle;
         }
         if (up >= 3 && down === 1) {
-          const gEn = up === 3 ? "Great-" : ordinalEn(up - 2) + " great-";
-          const pr = "пра".repeat(up - 3);
-          if (sex === "M") return isUk ? (up === 3 ? "Двоюрідний дід" : "Двоюрідний " + pr + "дід") : gEn + "uncle";
-          if (sex === "F") return isUk ? (up === 3 ? "Двоюрідна баба" : "Двоюрідна " + pr + "баба") : gEn + "aunt";
-          return isUk ? "Двоюрідний предок" : gEn + "aunt/uncle";
+          if (up === 3) {
+            if (sex === "M") return T.great_uncle_1;
+            if (sex === "F") return T.great_aunt_1;
+          }
+          const cnt = T.great_repeat_token ? (up - 3) : (up - 2);
+          const gp = greatPrefixes(Math.max(1, cnt), T);
+          const k = sex === "M" ? "great_uncle_tpl" : sex === "F" ? "great_aunt_tpl" : "great_aunt_uncle_tpl";
+          return fmt(T[k], gp);
         }
         if (up === 1 && down === 2) {
-          if (sex === "M") return isUk ? "Племінник (небіж)" : "Nephew";
-          if (sex === "F") return isUk ? "Племінниця (небога)" : "Niece";
-          return isUk ? "Племінник / Племінниця" : "Nephew / Niece";
+          return sex === "M" ? T.nephew : sex === "F" ? T.niece : T.nephew_niece;
+        }
+        if (up === 1 && down >= 3) {
+          return sex === "M" ? T.grand_nephew : sex === "F" ? T.grand_niece : T.grand_nephew_niece;
         }
         if (up >= 2 && down >= 2) {
           const deg = Math.min(up, down) - 1;
           const rem = Math.abs(up - down);
           if (deg === 1 && rem === 0) {
-            if (sex === "M") return side === "M" ? (isUk ? "Стриєчний брат" : "Paternal first cousin") : side === "F" ? (isUk ? "Вуєчний брат" : "Maternal first cousin") : (isUk ? "Двоюрідний брат" : "First cousin");
-            if (sex === "F") return side === "M" ? (isUk ? "Стриєчна сестра" : "Paternal first cousin") : side === "F" ? (isUk ? "Вуєчна сестра" : "Maternal first cousin") : (isUk ? "Двоюрідна сестра" : "First cousin");
-            return isUk ? "Двоюрідний брат / сестра" : "First cousin";
+            if (sex === "M") return side === "M" ? T.paternal_cousin_m : side === "F" ? T.maternal_cousin_m : T.first_cousin_m;
+            if (sex === "F") return side === "M" ? T.paternal_cousin_f : side === "F" ? T.maternal_cousin_f : T.first_cousin_f;
+            return T.first_cousin;
           }
-          if (!isUk) return ordinalEn(deg) + " cousin" + (rem ? " " + rem + "x removed" : "");
-          const ukMap = { 1: "Двоюрідний", 2: "Троюрідний", 3: "Чотириюрідний" };
-          return (ukMap[deg] || (deg + 1) + "-юрідний") + " родич" + (rem ? " (різниця поколінь: " + rem + ")" : "");
+          const base = fmt(T.cousin_deg_tpl || "{ord} cousin", { ord: ordinalEn(deg), deg, deg_plus1: deg + 1 });
+          return rem ? fmt(T.cousin_removed_tpl || "{base} ({rem})", { base, rem }) : base;
         }
       }
     }
@@ -122,16 +121,17 @@ window.RodovidTreeExplorer = (function () {
     const key = dirs.join(",");
     if (key === "spouse,up") {
       const spSex = ((nodes[steps[0].to] || {}).sex || "").toUpperCase();
-      if (sex === "M") return isUk ? (spSex === "M" ? "Свекор" : spSex === "F" ? "Тесть" : "Тесть / Свекор") : "Father-in-law";
-      if (sex === "F") return isUk ? (spSex === "M" ? "Свекруха" : spSex === "F" ? "Теща" : "Теща / Свекруха") : "Mother-in-law";
-      return isUk ? "Батьки подружжя" : "Parent-in-law";
+      if (sex === "M") return spSex === "M" ? T.father_in_law_h : spSex === "F" ? T.father_in_law_w : T.father_in_law;
+      if (sex === "F") return spSex === "M" ? T.mother_in_law_h : spSex === "F" ? T.mother_in_law_w : T.mother_in_law;
+      return T.parent_in_law;
     }
     if (key === "down,spouse") {
-      if (sex === "M") return isUk ? "Зять" : "Son-in-law";
-      if (sex === "F") return isUk ? "Невістка" : "Daughter-in-law";
-      return isUk ? "Зять / Невістка" : "Child-in-law";
+      return sex === "M" ? T.son_in_law : sex === "F" ? T.daughter_in_law : T.child_in_law;
     }
-    return isUk ? `Родинний зв’язок (${steps.length} кр.)` : `Related (${steps.length} steps)`;
+    if (["spouse,sibling", "sibling,spouse", "spouse,up,down", "up,down,spouse"].includes(key)) {
+      return sex === "M" ? T.brother_in_law : sex === "F" ? T.sister_in_law : T.sibling_in_law;
+    }
+    return fmt(T.related_steps_tpl || "Related ({steps} steps)", { steps: steps.length });
   }
 
   function findPath(kinship, fromId, toId) {
@@ -292,7 +292,7 @@ window.RodovidTreeExplorer = (function () {
             outBox.appendChild(el("div", "kinship-meta", t("tree_kinship_none")));
             return;
           }
-          const title = describeKinship(res.steps, kinNodes, lang);
+          const title = describeKinship(res.steps, kinNodes, kinship.terms);
           outBox.appendChild(el("div", "kinship-title", title));
           if (res.weakest) {
             const stKey = "tree_kinship_status_" + res.weakest.status;

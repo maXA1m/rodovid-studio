@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
-rodovid-studio — Shortest kinship path, weakest-link tracer & EN/UK kinship title resolver.
+rodovid-studio — Shortest kinship path, weakest-link tracer & localized kinship resolver.
 
-Computes exact English and traditional Ukrainian kinship titles (including maternal vs.
-paternal distinctions like `вуйко`/`стрийко` and `вуєчний`/`стриєчний`) between any two
-people in a case registry, and surfaces the weakest evidentiary link along the path.
+Computes exact localized kinship titles (loaded from `skills/family_tree/i18n/kinship/<lang>.json`,
+including maternal vs. paternal distinctions like Ukrainian `вуйко`/`стрийко` and Polish `wuj`/`stryj`)
+between any two people in a case registry, and surfaces the weakest evidentiary link along the path.
 """
 import argparse
 import json
@@ -12,18 +12,22 @@ from collections import deque
 from pathlib import Path
 from typing import Any
 
-STATUS_RANK = {
-    "supported": 3,
-    "accepted_working": 2,
-    "candidate": 1,
-    "unresolved": 0,
-}
+from engine.constants import (
+    DATA_DIR_NAME,
+    LINK_PARENT_CHILD,
+    LINK_SIBLINGS,
+    LINK_SPOUSES,
+    LINK_STATUS_RANK,
+    LINKS_FILE,
+    PEOPLE_FILE,
+    STATUS_CANDIDATE,
+    STATUS_REJECTED,
+    load_json_file,
+)
+from engine.i18n_loader import available_locales, load_locale
 
-
-def _load_json(path: Path, default: Any) -> Any:
-    if not path.is_file():
-        return default
-    return json.loads(path.read_text(encoding="utf-8-sig"))
+KINSHIP_I18N_DIR = Path(__file__).resolve().parent / "i18n" / "kinship"
+STATUS_RANK = LINK_STATUS_RANK
 
 
 def _ordinal_en(n: int) -> str:
@@ -38,59 +42,47 @@ def _sex(person: dict[str, Any]) -> str:
     return str(person.get("sex", "")).upper()
 
 
-def _label_direct_ancestor(up: int, sex: str) -> tuple[str, str]:
+def _great_prefixes(count: int, terms: dict[str, Any]) -> tuple[str, str]:
+    """Build capitalized and lowercase great-prefix tokens from locale rules."""
+    rep = str(terms.get("great_repeat_token") or "")
+    if rep:
+        raw = rep * max(1, count)
+        return raw[:1].upper() + raw[1:], raw
+    if count == 1:
+        p = str(terms.get("great_one", "Great-"))
+    else:
+        p = str(terms.get("great_nth_tpl", "{ord} great-")).format(ord=_ordinal_en(count))
+    return p, p.lower()
+
+
+def _label_direct_ancestor(up: int, sex: str, terms: dict[str, Any]) -> str:
     if up == 1:
-        if sex == "M":
-            return ("Father", "Батько")
-        if sex == "F":
-            return ("Mother", "Мати")
-        return ("Parent", "Один із батьків")
+        return terms["father"] if sex == "M" else (terms["mother"] if sex == "F" else terms["parent"])
     if up == 2:
-        if sex == "M":
-            return ("Grandfather", "Дід")
-        if sex == "F":
-            return ("Grandmother", "Баба")
-        return ("Grandparent", "Дід / Баба")
-    greats = up - 2
-    en_prefix = "Great-" if greats == 1 else f"{_ordinal_en(greats)} great-"
-    uk_prefix = "пра" * greats
-    if sex == "M":
-        return (f"{en_prefix}grandfather", f"{uk_prefix.capitalize()}дід")
-    if sex == "F":
-        return (f"{en_prefix}grandmother", f"{uk_prefix.capitalize()}баба")
-    return (f"{en_prefix}grandparent", f"{uk_prefix.capitalize()}дід / {uk_prefix}баба")
+        return terms["grandfather"] if sex == "M" else (terms["grandmother"] if sex == "F" else terms["grandparent"])
+    prefix, prefix_lower = _great_prefixes(up - 2, terms)
+    tpl_key = "great_grandfather_tpl" if sex == "M" else ("great_grandmother_tpl" if sex == "F" else "great_grandparent_tpl")
+    return str(terms[tpl_key]).format(prefix=prefix, prefix_lower=prefix_lower)
 
 
-def _label_direct_descendant(down: int, sex: str) -> tuple[str, str]:
+def _label_direct_descendant(down: int, sex: str, terms: dict[str, Any]) -> str:
     if down == 1:
-        if sex == "M":
-            return ("Son", "Син")
-        if sex == "F":
-            return ("Daughter", "Донька")
-        return ("Child", "Дитина")
+        return terms["son"] if sex == "M" else (terms["daughter"] if sex == "F" else terms["child"])
     if down == 2:
-        if sex == "M":
-            return ("Grandson", "Онук")
-        if sex == "F":
-            return ("Granddaughter", "Онука")
-        return ("Grandchild", "Онук / Онука")
-    greats = down - 2
-    en_prefix = "Great-" if greats == 1 else f"{_ordinal_en(greats)} great-"
-    uk_prefix = "пра" * greats
-    if sex == "M":
-        return (f"{en_prefix}grandson", f"{uk_prefix.capitalize()}онук")
-    if sex == "F":
-        return (f"{en_prefix}granddaughter", f"{uk_prefix.capitalize()}онука")
-    return (f"{en_prefix}grandchild", f"{uk_prefix.capitalize()}онук / {uk_prefix}онука")
+        return terms["grandson"] if sex == "M" else (terms["granddaughter"] if sex == "F" else terms["grandchild"])
+    prefix, prefix_lower = _great_prefixes(down - 2, terms)
+    tpl_key = "great_grandson_tpl" if sex == "M" else ("great_granddaughter_tpl" if sex == "F" else "great_grandchild_tpl")
+    return str(terms[tpl_key]).format(prefix=prefix, prefix_lower=prefix_lower)
 
 
-def describe_relationship(
+def _describe_for_locale(
     steps: list[dict[str, Any]],
     people: dict[str, dict[str, Any]],
-) -> dict[str, str]:
-    """Translate a shortest graph step list into English and traditional Ukrainian kinship titles."""
+    terms: dict[str, Any],
+) -> str:
+    """Translate a shortest graph step list using a single locale's kinship JSON dictionary."""
     if not steps:
-        return {"en": "Same person", "uk": "Та сама особа"}
+        return str(terms["same_person"])
 
     target = people.get(steps[-1]["to"], {})
     t_sex = _sex(target)
@@ -98,26 +90,17 @@ def describe_relationship(
 
     # Direct spousal link
     if dirs == ["spouse"]:
-        if t_sex == "M":
-            return {"en": "Husband", "uk": "Чоловік"}
-        if t_sex == "F":
-            return {"en": "Wife", "uk": "Дружина"}
-        return {"en": "Spouse", "uk": "Подружжя"}
+        return terms["husband"] if t_sex == "M" else (terms["wife"] if t_sex == "F" else terms["spouse"])
 
     # Explicit sibling edge
     if dirs == ["sibling"]:
-        if t_sex == "M":
-            return {"en": "Brother", "uk": "Брат"}
-        if t_sex == "F":
-            return {"en": "Sister", "uk": "Сестра"}
-        return {"en": "Sibling", "uk": "Брат / Сестра"}
+        return terms["brother"] if t_sex == "M" else (terms["sister"] if t_sex == "F" else terms["sibling"])
 
     # Pure bloodline (up* then down*, optionally via sibling)
     if all(d in ("up", "down", "sibling") for d in dirs):
         up = dirs.count("up")
         down = dirs.count("down")
         has_sib = "sibling" in dirs
-        # Only exact up* [sibling] down* forms a clean consanguineal relation
         seen_down = False
         valid_blood = True
         for d in dirs:
@@ -127,66 +110,52 @@ def describe_relationship(
                 valid_blood = False
                 break
         if valid_blood:
-            # Normalize explicit sibling hop as +1 up / +1 down through shared parents
             eff_up = up + (1 if has_sib else 0)
             eff_down = down + (1 if has_sib else 0)
 
             if eff_down == 0 and eff_up > 0:
-                en, uk = _label_direct_ancestor(eff_up, t_sex)
-                return {"en": en, "uk": uk}
+                return _label_direct_ancestor(eff_up, t_sex, terms)
             if eff_up == 0 and eff_down > 0:
-                en, uk = _label_direct_descendant(eff_down, t_sex)
-                return {"en": en, "uk": uk}
+                return _label_direct_descendant(eff_down, t_sex, terms)
             if eff_up == 1 and eff_down == 1:
-                if t_sex == "M":
-                    return {"en": "Brother", "uk": "Брат"}
-                if t_sex == "F":
-                    return {"en": "Sister", "uk": "Сестра"}
-                return {"en": "Sibling", "uk": "Брат / Сестра"}
+                return terms["brother"] if t_sex == "M" else (terms["sister"] if t_sex == "F" else terms["sibling"])
 
-            # Determine maternal vs paternal side from first upward step if known
             first_parent = people.get(steps[0]["to"], {}) if steps[0]["dir"] == "up" else {}
-            side = _sex(first_parent)  # "M" = paternal (стрийко/стриєчний), "F" = maternal (вуйко/вуєчний)
+            side = _sex(first_parent)
 
             # Uncle / Aunt (up=2, down=1)
             if eff_up == 2 and eff_down == 1:
                 if t_sex == "M":
                     if side == "F":
-                        return {"en": "Maternal uncle", "uk": "Вуйко (дядько по матері)"}
+                        return terms["maternal_uncle"]
                     if side == "M":
-                        return {"en": "Paternal uncle", "uk": "Стрийко (дядько по батькові)"}
-                    return {"en": "Uncle", "uk": "Дядько"}
+                        return terms["paternal_uncle"]
+                    return terms["uncle"]
                 if t_sex == "F":
                     if side == "F":
-                        return {"en": "Maternal aunt", "uk": "Тітка по матері"}
+                        return terms["maternal_aunt"]
                     if side == "M":
-                        return {"en": "Paternal aunt", "uk": "Тітка по батькові (стрийна)"}
-                    return {"en": "Aunt", "uk": "Тітка"}
-                return {"en": "Aunt / Uncle", "uk": "Дядько / Тітка"}
+                        return terms["paternal_aunt"]
+                    return terms["aunt"]
+                return terms["aunt_uncle"]
 
             # Great-uncle / Great-aunt (up>=3, down=1)
             if eff_up >= 3 and eff_down == 1:
-                g_en = "Great-" if eff_up == 3 else f"{_ordinal_en(eff_up - 2)} great-"
-                if t_sex == "M":
-                    return {"en": f"{g_en}uncle", "uk": "Двоюрідний дід" if eff_up == 3 else f"Двоюрідний {'пра' * (eff_up - 3)}дід"}
-                if t_sex == "F":
-                    return {"en": f"{g_en}aunt", "uk": "Двоюрідна баба" if eff_up == 3 else f"Двоюрідна {'пра' * (eff_up - 3)}баба"}
-                return {"en": f"{g_en}aunt/uncle", "uk": "Двоюрідний предок"}
+                if eff_up == 3:
+                    if t_sex == "M":
+                        return terms["great_uncle_1"]
+                    if t_sex == "F":
+                        return terms["great_aunt_1"]
+                count = (eff_up - 3) if terms.get("great_repeat_token") else (eff_up - 2)
+                prefix, prefix_lower = _great_prefixes(max(1, count), terms)
+                tpl_key = "great_uncle_tpl" if t_sex == "M" else ("great_aunt_tpl" if t_sex == "F" else "great_aunt_uncle_tpl")
+                return str(terms[tpl_key]).format(prefix=prefix, prefix_lower=prefix_lower)
 
             # Nephew / Niece (up=1, down>=2)
             if eff_up == 1 and eff_down == 2:
-                if t_sex == "M":
-                    return {"en": "Nephew", "uk": "Племінник (небіж)"}
-                if t_sex == "F":
-                    return {"en": "Niece", "uk": "Племінниця (небога)"}
-                return {"en": "Nephew / Niece", "uk": "Племінник / Племінниця"}
+                return terms["nephew"] if t_sex == "M" else (terms["niece"] if t_sex == "F" else terms["nephew_niece"])
             if eff_up == 1 and eff_down >= 3:
-                g_en = "Grand" if eff_down == 3 else f"{_ordinal_en(eff_down - 3)} great-grand"
-                if t_sex == "M":
-                    return {"en": f"{g_en}nephew", "uk": "Внучатий племінник"}
-                if t_sex == "F":
-                    return {"en": f"{g_en}niece", "uk": "Внучата племінниця"}
-                return {"en": f"{g_en}nephew/niece", "uk": "Внучатий племінник / племінниця"}
+                return terms["grand_nephew"] if t_sex == "M" else (terms["grand_niece"] if t_sex == "F" else terms["grand_nephew_niece"])
 
             # Cousins (eff_up >= 2 and eff_down >= 2)
             degree = min(eff_up, eff_down) - 1
@@ -194,57 +163,55 @@ def describe_relationship(
             if degree == 1 and removed == 0:
                 if t_sex == "M":
                     if side == "M":
-                        return {"en": "Paternal first cousin", "uk": "Стриєчний брат (двоюрідний по батькові)"}
+                        return terms["paternal_cousin_m"]
                     if side == "F":
-                        return {"en": "Maternal first cousin", "uk": "Вуєчний брат (двоюрідний по матері)"}
-                    return {"en": "First cousin", "uk": "Двоюрідний брат"}
+                        return terms["maternal_cousin_m"]
+                    return terms["first_cousin_m"]
                 if t_sex == "F":
                     if side == "M":
-                        return {"en": "Paternal first cousin", "uk": "Стриєчна сестра (двоюрідна по батькові)"}
+                        return terms["paternal_cousin_f"]
                     if side == "F":
-                        return {"en": "Maternal first cousin", "uk": "Вуєчна сестра (двоюрідна по матері)"}
-                    return {"en": "First cousin", "uk": "Двоюрідна сестра"}
-                return {"en": "First cousin", "uk": "Двоюрідний брат / сестра"}
+                        return terms["maternal_cousin_f"]
+                    return terms["first_cousin_f"]
+                return terms["first_cousin"]
 
-            en_deg = f"{_ordinal_en(degree)} cousin"
+            base = str(terms["cousin_deg_tpl"]).format(ord=_ordinal_en(degree), deg=degree, deg_plus1=degree + 1)
             if removed > 0:
-                en_deg += f" {removed}x removed"
-            uk_deg_map = {1: "Двоюрідний", 2: "Троюрідний", 3: "Чотириюрідний"}
-            uk_base = uk_deg_map.get(degree, f"{degree + 1}-юрідний")
-            uk_lbl = f"{uk_base} родич" + (f" (різниця поколінь: {removed})" if removed else "")
-            return {"en": en_deg, "uk": uk_lbl}
+                return str(terms["cousin_removed_tpl"]).format(base=base, rem=removed)
+            return base
 
-    # Common in-law patterns (exact 2-step or 3-step via spouse)
+    # Common in-law patterns
     if dirs == ["spouse", "up"]:
         sp_sex = _sex(people.get(steps[0]["to"], {}))
         if t_sex == "M":
-            return {"en": "Father-in-law", "uk": "Свекор" if sp_sex == "M" else ("Тесть" if sp_sex == "F" else "Тесть / Свекор")}
+            return terms["father_in_law_h"] if sp_sex == "M" else (terms["father_in_law_w"] if sp_sex == "F" else terms["father_in_law"])
         if t_sex == "F":
-            return {"en": "Mother-in-law", "uk": "Свекруха" if sp_sex == "M" else ("Теща" if sp_sex == "F" else "Теща / Свекруха")}
-        return {"en": "Parent-in-law", "uk": "Батьки подружжя"}
+            return terms["mother_in_law_h"] if sp_sex == "M" else (terms["mother_in_law_w"] if sp_sex == "F" else terms["mother_in_law"])
+        return terms["parent_in_law"]
     if dirs == ["down", "spouse"]:
-        if t_sex == "M":
-            return {"en": "Son-in-law", "uk": "Зять"}
-        if t_sex == "F":
-            return {"en": "Daughter-in-law", "uk": "Невістка"}
-        return {"en": "Child-in-law", "uk": "Зять / Невістка"}
+        return terms["son_in_law"] if t_sex == "M" else (terms["daughter_in_law"] if t_sex == "F" else terms["child_in_law"])
     if dirs in (["spouse", "sibling"], ["sibling", "spouse"], ["spouse", "up", "down"], ["up", "down", "spouse"]):
-        if t_sex == "M":
-            return {"en": "Brother-in-law", "uk": "Швагро / Дівер / Шурин"}
-        if t_sex == "F":
-            return {"en": "Sister-in-law", "uk": "Братова / Зовиця / Своячка"}
-        return {"en": "Sibling-in-law", "uk": "Свояк / Своячка"}
+        return terms["brother_in_law"] if t_sex == "M" else (terms["sister_in_law"] if t_sex == "F" else terms["sibling_in_law"])
 
-    return {
-        "en": f"Related via {len(steps)} steps",
-        "uk": f"Родинний зв’язок ({len(steps)} кроків)",
-    }
+    return str(terms["related_steps_tpl"]).format(steps=len(steps))
+
+
+def describe_relationship(
+    steps: list[dict[str, Any]],
+    people: dict[str, dict[str, Any]],
+) -> dict[str, str]:
+    """Translate a shortest graph step list into every installed kinship locale."""
+    out: dict[str, str] = {}
+    for code in available_locales(KINSHIP_I18N_DIR):
+        terms = load_locale(KINSHIP_I18N_DIR, code)
+        out[code] = _describe_for_locale(steps, people, terms)
+    return out
 
 
 def find_kinship_path(case_dir: Path, from_id: str, to_id: str) -> dict[str, Any]:
     root = Path(case_dir).resolve()
-    people_list = _load_json(root / "data" / "people.json", [])
-    links_list = _load_json(root / "data" / "links.json", [])
+    people_list = load_json_file(root / DATA_DIR_NAME / PEOPLE_FILE, [])
+    links_list = load_json_file(root / DATA_DIR_NAME / LINKS_FILE, [])
     people = {p["id"]: p for p in people_list if isinstance(p, dict) and p.get("id")}
 
     if from_id not in people or to_id not in people:
@@ -254,30 +221,30 @@ def find_kinship_path(case_dir: Path, from_id: str, to_id: str) -> dict[str, Any
             "connected": True,
             "from_id": from_id,
             "to_id": to_id,
-            "label": {"en": "Same person", "uk": "Та сама особа"},
+            "label": describe_relationship([], people),
             "steps": [],
             "weakest_link": None,
         }
 
     adj: dict[str, list[dict[str, Any]]] = {pid: [] for pid in people}
     for lnk in links_list:
-        if not isinstance(lnk, dict) or lnk.get("status") == "rejected":
+        if not isinstance(lnk, dict) or lnk.get("status") == STATUS_REJECTED:
             continue
         kind = lnk.get("kind")
-        status = lnk.get("status", "candidate")
+        status = lnk.get("status", STATUS_CANDIDATE)
         lid = lnk.get("id", "")
         roles = lnk.get("roles") or {}
-        if kind == "parent_child":
+        if kind == LINK_PARENT_CHILD:
             par, ch = roles.get("parent"), roles.get("child")
             if par in people and ch in people and par != ch:
                 adj[ch].append({"to": par, "dir": "up", "link_id": lid, "status": status})
                 adj[par].append({"to": ch, "dir": "down", "link_id": lid, "status": status})
-        elif kind == "spouses":
+        elif kind == LINK_SPOUSES:
             pids = [p for p in lnk.get("person_ids", []) if p in people]
             if len(pids) == 2 and pids[0] != pids[1]:
                 adj[pids[0]].append({"to": pids[1], "dir": "spouse", "link_id": lid, "status": status})
                 adj[pids[1]].append({"to": pids[0], "dir": "spouse", "link_id": lid, "status": status})
-        elif kind == "siblings":
+        elif kind == LINK_SIBLINGS:
             pids = [p for p in lnk.get("person_ids", []) if p in people]
             for i in range(len(pids)):
                 for j in range(i + 1, len(pids)):
@@ -293,7 +260,6 @@ def find_kinship_path(case_dir: Path, from_id: str, to_id: str) -> dict[str, Any
         if cur == to_id:
             found = True
             break
-        # Prefer proven links first at equal BFS distance
         edges = sorted(adj.get(cur, []), key=lambda e: STATUS_RANK.get(e["status"], 0), reverse=True)
         for edge in edges:
             nxt = edge["to"]
@@ -343,12 +309,12 @@ def export_kinship_graph(
     lang: str = "en",
     hide_living: bool = False,
 ) -> dict[str, Any]:
-    """Export lightweight person+edge payload for offline client-side kinship path calculation."""
+    """Export lightweight person+edge+localized-terms payload for offline client-side kinship calculation."""
     from engine.editions import mask_person
 
     root = Path(case_dir).resolve()
-    people_list = _load_json(root / "data" / "people.json", [])
-    links_list = _load_json(root / "data" / "links.json", [])
+    people_list = load_json_file(root / DATA_DIR_NAME / PEOPLE_FILE, [])
+    links_list = load_json_file(root / DATA_DIR_NAME / LINKS_FILE, [])
     nodes: dict[str, dict[str, str]] = {}
     for raw in people_list:
         if not isinstance(raw, dict) or not raw.get("id"):
@@ -361,26 +327,30 @@ def export_kinship_graph(
         }
     edges: list[dict[str, str]] = []
     for lnk in links_list:
-        if not isinstance(lnk, dict) or lnk.get("status") == "rejected":
+        if not isinstance(lnk, dict) or lnk.get("status") == STATUS_REJECTED:
             continue
         kind = lnk.get("kind")
-        status = lnk.get("status", "candidate")
+        status = lnk.get("status", STATUS_CANDIDATE)
         lid = lnk.get("id", "")
         roles = lnk.get("roles") or {}
-        if kind == "parent_child":
+        if kind == LINK_PARENT_CHILD:
             par, ch = roles.get("parent"), roles.get("child")
             if par in nodes and ch in nodes and par != ch:
                 edges.append({"a": ch, "b": par, "dir": "up", "id": lid, "status": status})
-        elif kind == "spouses":
+        elif kind == LINK_SPOUSES:
             pids = [p for p in lnk.get("person_ids", []) if p in nodes]
             if len(pids) == 2 and pids[0] != pids[1]:
                 edges.append({"a": pids[0], "b": pids[1], "dir": "spouse", "id": lid, "status": status})
-        elif kind == "siblings":
+        elif kind == LINK_SIBLINGS:
             pids = [p for p in lnk.get("person_ids", []) if p in nodes]
             for i in range(len(pids)):
                 for j in range(i + 1, len(pids)):
                     edges.append({"a": pids[i], "b": pids[j], "dir": "sibling", "id": lid, "status": status})
-    return {"nodes": nodes, "edges": edges}
+    return {
+        "nodes": nodes,
+        "edges": edges,
+        "terms": load_locale(KINSHIP_I18N_DIR, lang),
+    }
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -398,8 +368,8 @@ def main(argv: list[str] | None = None) -> int:
     if not res.get("connected"):
         print(f"No kinship path found between {args.from_id} and {args.to_id}.")
         return 1
-    print(f"EN: {res['label']['en']}")
-    print(f"UK: {res['label']['uk']}")
+    for code, txt in res["label"].items():
+        print(f"{code.upper()}: {txt}")
     if res.get("weakest_link"):
         wl = res["weakest_link"]
         print(f"Weakest link: {wl['link_id']} [{wl['status']}] ({wl['from_name']} <-> {wl['to_name']})")

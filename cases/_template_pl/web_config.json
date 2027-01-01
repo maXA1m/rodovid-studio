@@ -1,0 +1,17 @@
+{
+  "lang": "pl",
+  "title": "Tytuł Atlasu Rodzinnego",
+  "subtitle": "Krótki opis linii rodzinnych, regionów i okresu badań.",
+  "book_labels": {
+    "main_book": "Kronika Główna"
+  },
+  "books_pdf": [],
+  "exclude_source_keywords": [
+    "dna",
+    "private",
+    "prywatn"
+  ],
+  "tree": {},
+  "gallery": [],
+  "medals": []
+}

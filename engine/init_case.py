@@ -22,7 +22,21 @@ from engine.paths import REPO_ROOT
 from skills.registry.validator import validate_case
 
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,62}$")
-RESERVED_SLUGS = {"_template", "_template_uk", "template", "example", "main", "master"}
+RESERVED_SLUGS = {"_template", "_template_uk", "_template_pl", "template", "example", "main", "master"}
+
+
+def available_template_langs(repo_root: Path = REPO_ROOT) -> list[str]:
+    cases_dir = Path(repo_root) / "cases"
+    langs: list[str] = []
+    if (cases_dir / "_template").is_dir():
+        langs.append("en")
+    if cases_dir.is_dir():
+        for p in sorted(cases_dir.iterdir()):
+            if p.is_dir() and p.name.startswith("_template_") and len(p.name) > len("_template_"):
+                code = p.name[len("_template_"):].lower()
+                if code not in langs:
+                    langs.append(code)
+    return langs or ["en"]
 
 EXTERNAL_GITIGNORE = """# rodovid-studio external private family workspace
 scans/
@@ -106,7 +120,8 @@ def init_case(
     repo_root: Path = REPO_ROOT,
     external_dir: Path | None = None,
 ) -> Path:
-    template_name = "_template_uk" if lang == "uk" else "_template"
+    code = (lang or "en").strip().lower()
+    template_name = "_template" if code == "en" else f"_template_{code}"
     template_dir = repo_root / "cases" / template_name
     if not template_dir.is_dir():
         raise FileNotFoundError(f"Template directory not found: {template_dir}")
@@ -195,7 +210,7 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("slug", nargs="?", default=None, help="URL-safe family slug (e.g. 'jane-doe'); optional when --dir is given")
     p.add_argument("--dir", dest="external_dir", default=None, help="Scaffold a standalone private case folder outside the rodovid-studio repo")
-    p.add_argument("--lang", choices=("en", "uk"), default="en", help="Starter template language (default: en)")
+    p.add_argument("--lang", choices=available_template_langs(), default="en", help="Starter template language (default: en)")
     p.add_argument("--title", default=None, help="Optional display title for web_config.json")
     p.add_argument("--no-git", action="store_true", help="Skip git branch/repo initialization and .gitignore edit")
     args = p.parse_args(argv)
