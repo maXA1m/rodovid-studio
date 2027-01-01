@@ -81,6 +81,78 @@
     "notes": "Key source for WWII Ostarbeiter forced labor cards, concentration camp files, and post-war Displaced Persons (DP) emigration records. Retry patiently if slow."
   },
   {
+    "id": "pamyat_naroda",
+    "name": "Pamyat Naroda / OBD Memorial / Podvig Naroda (WWII Soviet Military Archives)",
+    "hosts": ["pamyat-naroda.ru", "www.pamyat-naroda.ru", "obd-memorial.ru", "podvignaroda.ru"],
+    "regions": ["ukraine", "post_ussr", "poland", "global"],
+    "access_mode": "open_web",
+    "pacing_seconds": 2.5,
+    "notes": "Essential WWII archival portal: Red Army service cards, award citations (with biographical details), casualty/MIA lists, and voenkomat conscription lists showing exact home village and next-of-kin names."
+  },
+  {
+    "id": "duckarchive_inspector",
+    "name": "DuckArchive Inspector (Digitized Archive Catalog & DGS Navigator)",
+    "hosts": ["inspector.duckarchive.com", "duckarchive.com"],
+    "regions": ["ukraine", "post_ussr", "poland", "galicia"],
+    "access_mode": "open_web",
+    "pacing_seconds": 2.0,
+    "notes": "Interactive inspector (https://inspector.duckarchive.com/en) for navigating digitized Ukrainian & post-USSR state archive fonds, opys/sprava inventories, and linked FamilySearch DGS microfilms."
+  },
+  {
+    "id": "pra_in_ua",
+    "name": "PRA.in.ua (Ukrainian Genealogy Index, 1650-1920)",
+    "hosts": ["pra.in.ua", "www.pra.in.ua"],
+    "regions": ["ukraine", "galicia", "post_ussr"],
+    "access_mode": "open_web",
+    "pacing_seconds": 2.0,
+    "notes": "Large community-built index of Ukrainian parish registers, censuses, and WWI/WWII records (derivative_index — verify hits against primary archive scans)."
+  },
+  {
+    "id": "ridni_org",
+    "name": "Ridni.org (Ukrainian Surname Distribution & Village Research Map)",
+    "hosts": ["ridni.org", "www.ridni.org"],
+    "regions": ["ukraine"],
+    "access_mode": "open_web",
+    "pacing_seconds": 2.0,
+    "notes": "Geographic surname distribution map of Ukraine useful for narrowing ancestral regions and spelling variants (research lead, not primary proof)."
+  },
+  {
+    "id": "openlist_wiki",
+    "name": "Open List / Memorial (Victims of Soviet Political Repressions)",
+    "hosts": ["openlist.wiki", "ru.openlist.wiki", "base.memo.ru"],
+    "regions": ["ukraine", "post_ussr", "poland"],
+    "access_mode": "open_web",
+    "pacing_seconds": 2.0,
+    "notes": "Open database of Soviet political repression victims (1917-1991) across the former USSR, often citing birth village, arrest date, and regional archive case numbers."
+  },
+  {
+    "id": "yandex_archives",
+    "name": "Yandex Archives (AI-OCR Digitized Metric Books & Revision Lists)",
+    "hosts": ["yandex.ru", "ya.ru"],
+    "regions": ["post_ussr", "ukraine", "imperial_russia"],
+    "access_mode": "open_web",
+    "pacing_seconds": 2.5,
+    "notes": "Full-text HTR/OCR search across digitized 18th-20th c. Imperial Russian & early Soviet parish registers and revision lists (yandex.ru/archive); always verify OCR snippets on the original scan."
+  },
+  {
+    "id": "familio_org",
+    "name": "Familio (Post-USSR Historical Gazetteer, Parishes & Record Index)",
+    "hosts": ["familio.org", "www.familio.org"],
+    "regions": ["post_ussr", "ukraine", "imperial_russia"],
+    "access_mode": "open_web",
+    "pacing_seconds": 2.0,
+    "notes": "Detailed historical settlement gazetteer mapping villages to pre-1918 uyezds, gubernias, and parishes, plus indexed vital and military records."
+  },
+  {
+    "id": "vgd_forum",
+    "name": "VGD (All-Russian Genealogical Tree Forum & Archive Guides)",
+    "hosts": ["forum.vgd.ru", "vgd.ru"],
+    "regions": ["post_ussr", "ukraine", "imperial_russia"],
+    "access_mode": "open_web",
+    "pacing_seconds": 2.5,
+    "notes": "Community forum and archive-fond finding aids for regional archives across Ukraine, Belarus, Russia, Moldova, Kazakhstan, and the Caucasus (reference_work / catalog lead)."
+  },
+  {
     "id": "gwar_ww1",
     "name": "GWAR (WWI Russian Imperial Army Records)",
     "hosts": ["gwar.mil.ru"],
