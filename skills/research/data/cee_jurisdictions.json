@@ -10,7 +10,9 @@
     "record_types": ["Orthodox metric books (births/marriages/deaths)", "Confession lists (ispovednye rozpysy)", "Revision lists (revizskie skazki, 1795-1858)", "Catholic & Jewish metrical books"],
     "custodians": [
       {"name": "TsDIAK (Central State Historical Archive of Ukraine, Kyiv) — Fond 127 (Orthodox), 1040/1045 (Catholic), 1164 (Jewish)", "archive_id": "e_arkhiv_ua"},
+      {"name": "DuckArchive Inspector — Digitized Kyiv/Cherkasy/Zhytomyr fond & DGS catalog", "archive_id": "duckarchive_inspector"},
       {"name": "DAKO (Kyiv Oblast), DACherkO (Cherkasy Oblast), DAZhO (Zhytomyr Oblast)", "archive_id": "e_arkhiv_ua"},
+      {"name": "PRA.in.ua & Familio — Right-Bank surname & parish indexes", "archive_id": "pra_in_ua"},
       {"name": "Wikimedia Commons — Digitized Ukrainian Archive Metric Books", "archive_id": "wikimedia_commons"},
       {"name": "FamilySearch Ukraine (Kyiv Gubernia DGS microfilms)", "archive_id": "familysearch"}
     ]
@@ -26,7 +28,9 @@
     "record_types": ["Orthodox metric books & confession lists", "Roman Catholic parish registers", "Revision lists (1795-1858)", "1897 Census fragments"],
     "custodians": [
       {"name": "DAKhO (Khmelnytskyi Oblast Archive, Fond 315) & DAVinO (Vinnytsia Oblast Archive)", "archive_id": "e_arkhiv_ua"},
+      {"name": "DuckArchive Inspector — Digitized Podolia fond & FamilySearch DGS navigator", "archive_id": "duckarchive_inspector"},
       {"name": "TsDIAK (Kyiv) — Podolia Consistory & Catholic funds", "archive_id": "e_arkhiv_ua"},
+      {"name": "PRA.in.ua & Ridni.org — Podolia indexes & surname geography", "archive_id": "pra_in_ua"},
       {"name": "FamilySearch Ukraine (Podolia DGS collections)", "archive_id": "familysearch"},
       {"name": "Wikimedia Commons — Digitized Khmelnytskyi/Vinnytsia registers", "archive_id": "wikimedia_commons"}
     ]
@@ -42,6 +46,7 @@
     "record_types": ["Orthodox, Roman Catholic, Lutheran & Jewish metric books", "Revision lists", "Interwar Polish civil/parish books"],
     "custodians": [
       {"name": "DAZhO (Zhytomyr, Fond 1), DARO (Rivne), DAVO (Volyn/Lutsk), DATernO (Kremenets)", "archive_id": "e_arkhiv_ua"},
+      {"name": "DuckArchive Inspector — Digitized Volhynia archive & DGS catalog", "archive_id": "duckarchive_inspector"},
       {"name": "FamilySearch Ukraine (Volhynia DGS collections)", "archive_id": "familysearch"},
       {"name": "Szukaj w Archiwach / AGAD (Volhynian Catholic & interwar holdings)", "archive_id": "szukaj_w_archiwach"},
       {"name": "Geneteka — Wołyń parish indexes", "archive_id": "geneteka"}
@@ -58,6 +63,7 @@
     "record_types": ["Orthodox metric books & confession lists", "Rumyantsev General Description (1765-1769)", "Revision lists (1782-1858)", "Cossack registers"],
     "custodians": [
       {"name": "DAPO (Poltava), DAChO (Chernihiv), DASO (Sumy), TsDIAK (Kyiv — Fond 127, 51, 57)", "archive_id": "e_arkhiv_ua"},
+      {"name": "DuckArchive Inspector — Left-Bank archive inventories & DGS links", "archive_id": "duckarchive_inspector"},
       {"name": "Wikimedia Commons — Digitized Chernihiv/Poltava/Sumy books", "archive_id": "wikimedia_commons"},
       {"name": "FamilySearch Ukraine (Left-Bank DGS microfilms)", "archive_id": "familysearch"}
     ]
@@ -73,6 +79,7 @@
     "record_types": ["Orthodox metric books (Fond 40)", "Confession lists", "Revision lists (Fond 31)", "1897 Census fragments"],
     "custodians": [
       {"name": "DAKharkO (Kharkiv Oblast Archive, Fond 40 & 31) & DASO (Sumy)", "archive_id": "e_arkhiv_ua"},
+      {"name": "DuckArchive Inspector — Kharkiv & Sumy digitized fonds", "archive_id": "duckarchive_inspector"},
       {"name": "FamilySearch Ukraine (Kharkiv DGS collections)", "archive_id": "familysearch"}
     ]
   },
@@ -87,6 +94,7 @@
     "record_types": ["Orthodox, Lutheran, Catholic, Jewish & Muslim metric books", "Colonist settler lists & revision lists", "Odesa & Dnipro municipal directories"],
     "custodians": [
       {"name": "DAOO (Odesa), DADnO (Dnipropetrovsk), DAZO (Zaporizhzhia), DAMO (Mykolaiv), DAKhersO (Kherson), DAKirO (Kirovohrad)", "archive_id": "e_arkhiv_ua"},
+      {"name": "DuckArchive Inspector — Southern/Steppe digitized fonds & DGS links", "archive_id": "duckarchive_inspector"},
       {"name": "FamilySearch Ukraine (Southern/Steppe DGS collections)", "archive_id": "familysearch"},
       {"name": "Wikimedia Commons — Digitized Odesa/Dnipro/Mykolaiv scans", "archive_id": "wikimedia_commons"}
     ]
@@ -102,6 +110,7 @@
     "record_types": ["Greek-Catholic & Roman-Catholic metric books (births/marriages/deaths)", "Josephinian (1785-1788) & Franciscan (1819-1820) land cadastres", "Austro-Hungarian WWI Verlustlisten", "Jewish vital registers"],
     "custodians": [
       {"name": "TsDIAL (Central State Historical Archive of Ukraine, Lviv — Fond 201 Greek-Catholic, 19/20 Cadastres)", "archive_id": "e_arkhiv_ua"},
+      {"name": "DuckArchive Inspector — TsDIAL & Galician digitized archive catalog", "archive_id": "duckarchive_inspector"},
       {"name": "AGAD Warsaw (Fond 300/301 — Eastern Galician Roman-Catholic, Greek-Catholic & Jewish registers)", "archive_id": "szukaj_w_archiwach"},
       {"name": "Szukaj w Archiwach (Polish State Archives — Przemyśl, Rzeszów, AGAD)", "archive_id": "szukaj_w_archiwach"},
       {"name": "Geneteka — Galicia / Lwów / Stanisławów / Tarnopol parish indexes", "archive_id": "geneteka"},
@@ -126,17 +135,54 @@
   },
   {
     "id": "ua_ww2_repressions",
-    "region": "WWII, Ostarbeiter, Displaced Persons & Soviet Repressions",
-    "aliases": ["ww2", "wwii", "ostarbeiter", "dp", "displaced", "repression", "nkvd", "gulag", "deportation", "репресії", "остарбайтер", "депортація", "війна", "1937", "1938", "1941", "1942", "1943", "1944", "1945"],
-    "polity": "Soviet Ukraine / German Occupation / Allied DP Zones",
+    "region": "WWII Military Service, Ostarbeiter, Displaced Persons & Soviet Repressions",
+    "aliases": ["ww2", "wwii", "pamyat naroda", "память народа", "пам'ять народу", "red army", "voenkomat", "ostarbeiter", "dp", "displaced", "repression", "nkvd", "gulag", "deportation", "репресії", "остарбайтер", "депортація", "війна", "война", "1937", "1938", "1941", "1942", "1943", "1944", "1945"],
+    "polity": "USSR / Soviet Ukraine / German Occupation / Allied DP Zones",
     "years": [1918, 1956],
     "calendar": "Gregorian",
-    "record_languages": ["Ukrainian", "Russian", "German (occupation/camp cards)", "English/French (Allied IRO/DP files)"],
-    "record_types": ["Ostarbeiter forced-labor registration cards", "Post-war Allied Displaced Persons (DP) & IRO emigration questionnaires", "NKVD/KGB rehabilitation case files", "Rural household books (pohospodarski knyhy, 1944-1955)"],
+    "record_languages": ["Ukrainian", "Russian", "Polish", "German (occupation/camp cards)", "English/French (Allied IRO/DP files)"],
+    "record_types": ["WWII Red Army service cards, award citations, casualty/MIA & voenkomat conscription lists", "Ostarbeiter forced-labor registration cards", "Post-war Allied Displaced Persons (DP) & IRO emigration questionnaires", "NKVD/KGB rehabilitation case files", "Rural household books (pohospodarski knyhy, 1944-1955)"],
     "custodians": [
+      {"name": "Pamyat Naroda / OBD Memorial / Podvig Naroda (WWII military service, awards, casualty & voenkomat records)", "archive_id": "pamyat_naroda"},
       {"name": "Arolsen Archives (Ostarbeiter, Camp & Post-War DP/IRO Files)", "archive_id": "arolsen_archives"},
       {"name": "Reabilitovani Istoriieiu (Ukrainian National Bank of Repressed Persons)", "archive_id": "reabit_ua"},
+      {"name": "Open List / Memorial (Former USSR Soviet Political Repression Database)", "archive_id": "openlist_wiki"},
       {"name": "Regional SBU & Oblast Archives (Ukraine)", "archive_id": "e_arkhiv_ua"}
+    ]
+  },
+  {
+    "id": "post_ussr_general",
+    "region": "Post-USSR Archives (Belarus, Moldova, Russia, Kazakhstan, Baltics & Caucasus)",
+    "aliases": ["ussr", "post-ussr", "soviet", "срср", "ссср", "belarus", "білорусь", "беларусь", "minsk", "grodno", "brest", "moldova", "молдова", "chisinau", "russia", "moscow", "st petersburg", "voronezh", "kursk", "kuban", "кубань", "siberia", "сибір", "kazakhstan", "казахстан", "lithuania", "vilnius", "latvia", "georgia"],
+    "polity": "Russian Empire (pre-1918) / USSR (1918-1991)",
+    "years": [1750, 1991],
+    "calendar": "Julian (pre-1918) / Gregorian (from Feb 1918)",
+    "record_languages": ["Pre-1918 Russian Cyrillic", "Ukrainian / Belarusian / Polish / Romanian / Lithuanian", "Modern Russian (Soviet civil/military records)"],
+    "record_types": ["Orthodox, Catholic, Lutheran, Jewish & Muslim metric books", "Revision lists (revizskie skazki) & 1897 Census", "WWII Red Army service & casualty cards", "Soviet repression, deportation & evacuation lists"],
+    "custodians": [
+      {"name": "Pamyat Naroda / OBD Memorial / Podvig Naroda (WWII military & voenkomat records)", "archive_id": "pamyat_naroda"},
+      {"name": "DuckArchive Inspector (https://inspector.duckarchive.com/en — digitized archive & DGS navigator)", "archive_id": "duckarchive_inspector"},
+      {"name": "Yandex Archives (AI-OCR full-text search of digitized metric books & revision lists)", "archive_id": "yandex_archives"},
+      {"name": "Familio (Historical settlements gazetteer, uyezd/parish mapper & indexed records)", "archive_id": "familio_org"},
+      {"name": "Open List / Memorial (Soviet political repression victims)", "archive_id": "openlist_wiki"},
+      {"name": "VGD Forum (Regional post-USSR archive fond guides & community research)", "archive_id": "vgd_forum"},
+      {"name": "FamilySearch (Digitized microfilms across former Imperial Russian gubernias)", "archive_id": "familysearch"}
+    ]
+  },
+  {
+    "id": "poland_crown_congress",
+    "region": "Poland (Congress Kingdom, Małopolska, Mazowsze, Wielkopolska, Pomorze & Śląsk)",
+    "aliases": ["poland", "polska", "польща", "warsaw", "warszawa", "krakow", "kraków", "poznan", "poznań", "gdansk", "gdańsk", "lublin", "lodz", "łódź", "wroclaw", "wrocław", "bialystok", "białystok", "rzeszow", "rzeszów", "kielce", "radom", "torun", "toruń", "kholm", "chełm", "suwalki", "mazowsze", "małopolska", "wielkopolska", "śląsk", "silesia"],
+    "polity": "Partitions (Russian Congress Poland, Austrian Galicia, Prussian Partition) / Second Polish Republic (1918-1939)",
+    "years": [1750, 1945],
+    "calendar": "Gregorian (Austrian/Prussian & civil Polish) / Dual Julian-Gregorian (Russian Partition 1868-1915)",
+    "record_languages": ["Polish (1808-1867 Congress Poland civil-parish Napoleonic format)", "Russian Cyrillic (Congress Poland 1868-1915)", "Latin (parish registers)", "German (Prussian Partition & Austrian Galicia)"],
+    "record_types": ["Napoleonic-format civil-parish acts (akty urodzeń, małżeństw, zgonów)", "Prussian Standesamt civil registers (from 1874)", "Roman-Catholic, Greek-Catholic, Evangelical & Jewish metric books"],
+    "custodians": [
+      {"name": "Szukaj w Archiwach (Polish State Archives — scans & fond inventories)", "archive_id": "szukaj_w_archiwach"},
+      {"name": "Geneteka & Metryki (Polish Genealogical Society indexed parish & civil acts)", "archive_id": "geneteka"},
+      {"name": "FamilySearch Poland (Civil & parish microfilms)", "archive_id": "familysearch"},
+      {"name": "Arolsen Archives (WWII forced labor, camps & DP records)", "archive_id": "arolsen_archives"}
     ]
   },
   {
